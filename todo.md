@@ -24,7 +24,7 @@ Project demos December 3rd.
 - [ ] create level 0 map layout.
 - [ ] Smooth Level transitions with fog.
 ### Gameplay 
-- [ ] Parse level .txt files.
+- [X] Parse level .txt files.
 - [ ] Player input and not going into water or walls.
 - [ ] Player exit logic (move to next level).
     - [ ] Adding array of level data like obj files and camera positions.
