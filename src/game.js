@@ -222,33 +222,37 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
   // runs once on startup after the scene loads the objects
   async onStart() {
     console.log("On start");
-	this.state.currentLevel = 0;
-	this.state.topDownView = false;
-	this.state.swappingLevel = false;
-	this.state.swapProgress = 0.0;
-	this.state.nextLevel = 0;
-	this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
-	this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
-	this.state.cameraViewMatrix = mat4.create();
+    this.state.currentLevel = 0;
+    this.state.topDownView = false;
+    this.state.swappingLevel = false;
+    this.state.swapProgress = 0.0;
+    this.state.nextLevel = 0;
+    this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
+    this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
+    const {map, err} = await readMap('assets/levels/Level_1_Map.txt')
+    console.log(map)
+    console.log(err)
+
+    this.state.cameraViewMatrix = mat4.create();
     this.state.cameraProjMatrix = mat4.create();
-	this.state.sunViewMatrix = mat4.create();
-	this.state.sunProjMatrix = mat4.create();
-	this.state.sunVPMatrix = mat4.create();
+    this.state.sunViewMatrix = mat4.create();
+    this.state.sunProjMatrix = mat4.create();
+    this.state.sunVPMatrix = mat4.create();
 
-	this.state.fogColor = vec3.fromValues(0.9, 0.85, 1.0);
-	this.state.fogStart = 6.0;
-	this.state.fogEnd = 18.0;
-	this.state.fogAmount = 1.0;
+    this.state.fogColor = vec3.fromValues(0.9, 0.85, 1.0);
+    this.state.fogStart = 6.0;
+    this.state.fogEnd = 18.0;
+    this.state.fogAmount = 1.0;
 
-	this.state.fogAnimFrom = 1.0;
-	this.state.fogAnimTo = 1.0;
-	this.state.fogAnimT = 1.0;
+    this.state.fogAnimFrom = 1.0;
+    this.state.fogAnimTo = 1.0;
+    this.state.fogAnimT = 1.0;
 
-	this.state.showFramebuffers = false;
-	
-	this.state.animator = new Animator();
+    this.state.showFramebuffers = false;
+    
+    this.state.animator = new Animator();
 
-	this.state.goalObject = await addMesh({name: `Goal`, type: "mesh", fileName: "Goal.obj",
+    this.state.goalObject = await addMesh({name: `Goal`, type: "mesh", fileName: "Goal.obj",
 		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
 			  //name: "Universal_A_Alb.png",
 			},
