@@ -35,32 +35,64 @@ async function loadShaderSource(url) {
   return res.text();
 }
 
-function initDepthObjects(gl, state) {
-	const SHADOW_SIZE = 2048;
+async function initShader(gl, name, uniforms) {
+  const vertSource = await loadShaderSource(`assets/shaders/${name}.vert`)
+  const fragSource = await loadShaderSource(`assets/shaders/${name}.frag`)
 
-	const depthTexture = gl.createTexture();
-	gl.bindTexture(gl.TEXTURE_2D, depthTexture);
-	gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  const shaderProgram = initShaderProgram(gl, vertSource, fragSource)
+
+  const uniformLocations = new Map()
+  for (const uniform of uniforms) {
+	const loc = gl.getUniformLocation(shaderProgram, uniform)
+    if (loc === null) { throw new Error(`Shader "${name}": uniform "${uniform}" not found or optimized out`) }
+    uniformLocations.set(uniform, loc)
+  }
+
+  return {program: shaderProgram, attribLocations: {}, uniformLocations};
+}
+
+function createDepthObjects(gl, width, height) {
+	const texture = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, width, height, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.NONE);
 
-	const depthFBO = gl.createFramebuffer();
-	gl.bindFramebuffer(gl.FRAMEBUFFER, depthFBO);
-	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTexture, 0);
+	const FBO = gl.createFramebuffer();
+	gl.bindFramebuffer(gl.FRAMEBUFFER, FBO);
+	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0);
 	gl.drawBuffers([gl.NONE]);
 	gl.readBuffer(gl.NONE);
 
-	if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-	  console.error('Depth FBO incomplete');
-	}
+	if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { console.error('Depth FBO incomplete'); }
+
 	gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-	state.depthFBO = depthFBO;
-	state.depthTexture = depthTexture;
-	state.shadowSize = SHADOW_SIZE;
+	return {texture, FBO, width, height}
+}
+
+/**
+ * @param   {HTMLCanvasElement} canvas - The canvas which should be resized.
+ * @returns {boolean} True if the drawing buffer size changed.
+ * @purpose - Helper function to resize cavas size to match device resolution.
+ */
+function resizeCanvasToDisplaySize(canvas) {
+  // DPR defaults to 1 if window.devicePixelRatio is undefined and is capped at 2 for performance.
+  const DPR    = Math.min(window.devicePixelRatio || 1, 2);
+  const width  = Math.round(canvas.clientWidth  * DPR);
+  const height = Math.round(canvas.clientHeight * DPR);
+
+  // Resize canvas to adjust for device pixel ratio.
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width  = width;
+    canvas.height = height;
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -69,8 +101,7 @@ function initDepthObjects(gl, state) {
 async function main() {
   //document.body.appendChild( stats.dom );
   const canvas = document.querySelector("#glCanvas");
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  resizeCanvasToDisplaySize(canvas);
 
   // Initialize the WebGL2 context
   var gl = canvas.getContext("webgl2");
@@ -95,21 +126,10 @@ async function main() {
   const unlitVertSource = await loadShaderSource("assets/shaders/unlit.vert")
   const unlitFragSource = await loadShaderSource("assets/shaders/unlit.frag")
 
-  const quadShader = initShaderProgram(gl, quadVertSource, quadFragSource)
-  const unlitShaderProgram = initShaderProgram(gl, unlitVertSource, unlitFragSource)
+  const waterShader = await initShader(gl, "water", ['uProjection', 'uView','uPos', 'uSize', 'uViewportSize','uDepthTexture'])
+  const quadShader  = await initShader(gl, "quad", ['uProjection', 'uPos', 'uSize', 'uLinearizeDepth'])
 
-  // Collect all the info needed to use the shader program.
-  const quadProgramInfo = {
-		// The actual shader program
-		program: quadShader,
-		attribLocations: {},
-		uniformLocations: {
-			projection: gl.getUniformLocation(quadShader, 'uProjection'),
-			pos: gl.getUniformLocation(quadShader, 'uPos'),
-			size: gl.getUniformLocation(quadShader, 'uSize'),
-		},
-  };
-  shaderValuesErrorCheck(quadProgramInfo);
+  const unlitShaderProgram = initShaderProgram(gl, unlitVertSource, unlitFragSource)
 
   // Collect all the info needed to use the shader program.
   const unlitProgramInfo = {
@@ -140,12 +160,14 @@ async function main() {
     meshCache: {},
     samplerExists: 0,
     samplerNormExists: 0,
-	quadShader: quadProgramInfo,
+	quadShader,
+	waterShader,
 	unlitShader: unlitProgramInfo
   };
 
   state.numLights = state.pointLights.length;
-  initDepthObjects(gl, state);
+  state.shadowData = createDepthObjects(gl, 2048, 2048)
+  state.cameraDepthData = createDepthObjects(gl, gl.canvas.height, gl.canvas.height)
 
   const now = new Date();
   for (let i = 0; i < state.loadObjects.length; i++) {
@@ -201,16 +223,30 @@ function startRendering(gl, state) {
     then = now;
 
     state.deltaTime = deltaTime;
-	gl.bindFramebuffer(gl.FRAMEBUFFER, state.depthFBO);
-	gl.viewport(0, 0, state.shadowSize, state.shadowSize);
+
+	gl.bindFramebuffer(gl.FRAMEBUFFER, state.shadowData.FBO);
+	gl.viewport(0, 0, state.shadowData.width, state.shadowData.height);
 	gl.clear(gl.DEPTH_BUFFER_BIT);
 	gl.enable(gl.DEPTH_TEST);
+	gl.enable(gl.BLEND);
+	gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 	shadowPass(gl, deltaTime, state, state.sunViewMatrix, state.sunProjMatrix);
+
+	gl.bindFramebuffer(gl.FRAMEBUFFER, state.cameraDepthData.FBO);
+	gl.viewport(0, 0, state.cameraDepthData.width, state.cameraDepthData.height);
+	gl.clear(gl.DEPTH_BUFFER_BIT);
+
+	gl.enable(gl.DEPTH_TEST);
+	gl.enable(gl.BLEND);
+	gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+	shadowPass(gl, deltaTime, state, state.cameraViewMatrix, state.cameraProjMatrix);
 
 	gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 	gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 	gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawScene(gl, deltaTime, state, state.cameraViewMatrix, state.cameraProjMatrix);
+
+	drawWater(gl, deltaTime, state);
 
 	drawScreenQuads(gl, deltaTime, state);
     game.onUpdate(deltaTime); //constantly call our game loop
@@ -222,6 +258,25 @@ function startRendering(gl, state) {
   requestAnimationFrame(render);
 }
 
+function drawWater(gl, deltaTime, state) {
+	gl.bindVertexArray(null)
+	gl.useProgram(state.waterShader.program);
+	let pos = vec3.fromValues(0,-0.4,0);
+	let size = 20.0;
+
+	gl.activeTexture(gl.TEXTURE0);
+	gl.bindTexture(gl.TEXTURE_2D, state.cameraDepthData.texture);
+	gl.uniform1i(state.waterShader.uniformLocations.get('uDepthTexture'), 0);
+
+	gl.uniform3fv(state.waterShader.uniformLocations.get('uPos'), pos); 
+	gl.uniform2f(state.waterShader.uniformLocations.get('uViewportSize'), gl.drawingBufferWidth, gl.drawingBufferHeight);
+	gl.uniform1f(state.waterShader.uniformLocations.get('uSize'), size); 	
+	gl.uniformMatrix4fv(state.waterShader.uniformLocations.get('uProjection'), false, state.cameraProjMatrix);
+	gl.uniformMatrix4fv(state.waterShader.uniformLocations.get('uView'), false, state.cameraViewMatrix);
+
+	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
 function drawScreenQuads(gl, deltaTime, state) {
 
 	gl.useProgram(state.quadShader.program);
@@ -231,10 +286,19 @@ function drawScreenQuads(gl, deltaTime, state) {
 	let size = vec2.fromValues(200,200);
 
 	gl.activeTexture(gl.TEXTURE0);
-	gl.bindTexture(gl.TEXTURE_2D, state.depthTexture);
-	gl.uniform2fv(state.quadShader.uniformLocations.pos, pos); 
-	gl.uniform2fv(state.quadShader.uniformLocations.size, size); 	
-	gl.uniformMatrix4fv(state.quadShader.uniformLocations.projection, false, projection);
+	gl.bindTexture(gl.TEXTURE_2D, state.shadowData.texture);
+	gl.uniform1i(state.quadShader.uniformLocations.get('uLinearizeDepth'), 0); 
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uPos'), pos); 
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uSize'), size); 	
+	gl.uniformMatrix4fv(state.quadShader.uniformLocations.get('uProjection'), false, projection);
+
+	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+	
+	gl.bindTexture(gl.TEXTURE_2D, state.cameraDepthData.texture);
+	gl.uniform1i(state.quadShader.uniformLocations.get('uLinearizeDepth'), 1); 
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uPos'), vec2.fromValues(200,0)); 
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uSize'), vec2.fromValues(200,200)); 	
+	gl.uniformMatrix4fv(state.quadShader.uniformLocations.get('uProjection'), false, projection);
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 /**
@@ -313,7 +377,7 @@ function drawScene(gl, deltaTime, state, viewMatrix, projectionMatrix) {
       gl.uniform1f(object.programInfo.uniformLocations.nVal, object.material.n);
 
 	  gl.activeTexture(gl.TEXTURE2);
-	  gl.bindTexture(gl.TEXTURE_2D, state.depthTexture);
+	  gl.bindTexture(gl.TEXTURE_2D, state.shadowData.texture);
 	  gl.uniform1i(object.programInfo.uniformLocations.shadowSampler, 2);
 
       {
