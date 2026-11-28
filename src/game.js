@@ -28,7 +28,7 @@ class Game {
 			position: vec3.fromValues(5, 0, 5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
-		this.state.animator.addObject(this.state.tempBoxPos, sceneObject, type);
+		this.state.animator.addObject(position, sceneObject, type);
 	}
 
   // example - create a collider on our object with various fields we might need (you will likely need to add/remove/edit how this works)
@@ -191,7 +191,10 @@ class Game {
     //   }
 	
 	this.state.tempBoxPos = {x: 5, z: 5};
+	this.state.tempBoxPos2 = {x: 3, z: 3};
+	this.state.nextBoxMove = performance.now();
 	this.createAnimatedObject(this.state.tempBoxPos, "player")
+	this.createAnimatedObject(this.state.tempBoxPos2, "box")
 	this.setupControls();
   }
 
@@ -224,6 +227,21 @@ class Game {
     // example - call our collision check method on our cube
     // this.checkCollision(this.cube);
 	
+	if (this.state.animator.finished && this.state.nextBoxMove < performance.now()) {
+		if (this.state.tempBoxPos2.x === 3 && this.state.tempBoxPos2.z === 3)
+		{
+			this.state.animator.performMoves([{type: "box", from: {x: 3, z: 3}, to: {x: 2, z: 3}, instant: true}]);
+			this.state.tempBoxPos2 = {x: 2, z: 3};
+		}
+		else
+		{
+			this.state.animator.performMoves([{type: "box", from: {x: 2, z: 3}, to: {x: 3, z: 3}, inWater: true}]);
+			this.state.tempBoxPos2 = {x: 3, z: 3};
+		}
+		this.state.nextBoxMove = performance.now() + 1000
+
+	}
+
   	let camFront = vec3.fromValues(0, 0, 0);
     vec3.add(camFront, state.camera.position, state.camera.front);
     mat4.lookAt(this.state.cameraViewMatrix, state.camera.position, camFront, state.camera.up);
