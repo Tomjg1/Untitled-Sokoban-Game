@@ -9,6 +9,27 @@ class Game {
   // customMethod() {
   //   console.log("Custom method!");
   // }
+	
+	async createAnimatedObject(position, type) {
+		const objNames = new Map([
+		  ["box", "Box.obj"],
+		  ["player", "Player.obj"],
+		]);
+		if (!objNames.has(type)) {
+			console.log("SHIT")
+		}
+
+		var sceneObject = await spawnObject({
+		  name: `Object`, type: "mesh", fileName: objNames.get(type),
+		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
+			  //name: "Universal_A_Alb.png",
+			},
+		  },
+			position: vec3.fromValues(5, 0, 5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		}, this.state);
+
+		this.state.animator.addObject(this.state.tempBoxPos, sceneObject, type);
+	}
 
   // example - create a collider on our object with various fields we might need (you will likely need to add/remove/edit how this works)
   // createSphereCollider(object, radius, onCollide = null) {
@@ -48,7 +69,7 @@ class Game {
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x - 1, z: this.state.tempBoxPos.z};
-				  this.state.animator.performMoves([{type: "box", from: currentPos, to: newPos}]);
+				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
 				  this.state.tempBoxPos = newPos;
 				}
 			  break;
@@ -57,7 +78,7 @@ class Game {
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x + 1, z: this.state.tempBoxPos.z};
-				  this.state.animator.performMoves([{type: "box", from: currentPos, to: newPos}]);
+				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
 				  this.state.tempBoxPos = newPos;
 				}
 			  break;
@@ -66,7 +87,7 @@ class Game {
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z - 1};
-				  this.state.animator.performMoves([{type: "box", from: currentPos, to: newPos}]);
+				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
 				  this.state.tempBoxPos = newPos;
 				}
 			  break;
@@ -75,7 +96,7 @@ class Game {
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z + 1};
-				  this.state.animator.performMoves([{type: "box", from: currentPos, to: newPos}]);
+				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
 				  this.state.tempBoxPos = newPos;
 				}
 			  break;
@@ -169,22 +190,8 @@ class Game {
     //     this.collidableObjects.push(tempObject);  // say these can be collided into
     //   }
 	
-    let tempObject = await spawnObject({
-      name: `TempBox`,
-      type: "mesh",
-      fileName: "Player.obj",
-      material: {
-        diffuse: vec3.fromValues(1.0, 1.0, 1.0),
-        diffuseTexture: {
-          //name: "Universal_A_Alb.png",
-        },
-      },
-      position: vec3.fromValues(5, 0, 5),
-      scale: vec3.fromValues(1.0, 1.0, 1.0)
-    }, this.state);
-
 	this.state.tempBoxPos = {x: 5, z: 5};
-	this.state.animator.addObject(this.state.tempBoxPos, tempObject, "box");
+	this.createAnimatedObject(this.state.tempBoxPos, "player")
 	this.setupControls();
   }
 
