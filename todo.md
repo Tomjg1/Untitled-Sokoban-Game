@@ -3,7 +3,7 @@ Project demos December 3rd.
 
 ## Tasks Rordon 
 ### Animation
-- [ ] Animation for crates/enemies falling in water. 
+- [x] Animation for crates/enemies falling in water. 
 - [ ] Player/NPC death animation with function to trigger and reset it. 
 - [ ] Smooth turning for goblins to look at player. 
 
@@ -17,7 +17,7 @@ Project demos December 3rd.
 - [ ] Build scene for level 1. 
 - [ ] Build scene for level 2. 
 - [ ] Build scene for level 3. 
-- [ ] Camera perspective switching. 
+- [x] Camera perspective switching. 
 
 ## Tasks Thomas
 - [ ] create level 0 map layout.

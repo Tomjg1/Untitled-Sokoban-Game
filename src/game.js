@@ -1,3 +1,19 @@
+const LEVEL_DATA = [
+		{
+			levelFile: "L1.obj",
+			cameraPerspective: {
+				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
+				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			}
+		}
+]
+
 class Game {
   constructor(state) {
     this.state = state;
@@ -60,12 +76,15 @@ class Game {
   //   });
   // }
    setupControls() {
+		this.heldKeys = new Set();
+
 		this.onKeyDown = (e) => {
 		  if (e.repeat) return;
+		  this.heldKeys.add(e.key);
 
 		  switch (e.key) {
 			case "a":
-			  e.preventDefault();
+				e.preventDefault();
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x - 1, z: this.state.tempBoxPos.z};
@@ -74,7 +93,7 @@ class Game {
 				}
 			  break;
 			case "d":
-			  e.preventDefault();
+				e.preventDefault();
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x + 1, z: this.state.tempBoxPos.z};
@@ -83,7 +102,7 @@ class Game {
 				}
 			  break;
 			case "w":
-			  e.preventDefault();
+				e.preventDefault();
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z - 1};
@@ -92,7 +111,7 @@ class Game {
 				}
 			  break;
 			case "s":
-			  e.preventDefault();
+				e.preventDefault();
 				if (this.state.animator.finished == true) {
 				  const currentPos = this.state.tempBoxPos;
 				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z + 1};
@@ -100,16 +119,38 @@ class Game {
 				  this.state.tempBoxPos = newPos;
 				}
 			  break;
+			case "q":
+			  e.preventDefault();
+			  this.state.topDownView = !this.state.topDownView;
+			  if (this.state.topDownView) {
+				  this.state.camera.position = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraOrthographic.position);
+				  this.state.camera.direction = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraOrthographic.direction);
+				  this.state.camera.up = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraOrthographic.up);
+			  }
+			  else
+			  {
+				  this.state.camera.position = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraPerspective.position);
+				  this.state.camera.direction = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction);
+				  this.state.camera.up = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraPerspective.up);
+			  }
+			  break;
 			default:
 			  break;
 		  }
 		};
 
+		this.onKeyUp = (e) => this.heldKeys.delete(e.key);
+
 		document.addEventListener("keydown", this.onKeyDown);
+		document.addEventListener("keyup", this.onKeyUp);
 	  }
   // runs once on startup after the scene loads the objects
   async onStart() {
     console.log("On start");
+	this.state.currentLevel = 0;
+	this.state.topDownView = false;
+	this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
+	this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
 	this.state.cameraViewMatrix = mat4.create();
     this.state.cameraProjMatrix = mat4.create();
 	this.state.sunViewMatrix = mat4.create();
@@ -198,6 +239,35 @@ class Game {
 	this.setupControls();
   }
 
+	updateCamera()
+	{
+		if (this.heldKeys.has("ArrowDown"))  { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(0, 0, 0.05))}
+		if (this.heldKeys.has("ArrowUp")) 	 { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(0, 0, -0.05))}
+		if (this.heldKeys.has("ArrowLeft"))  { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(-0.05, 0, 0))}
+		if (this.heldKeys.has("ArrowRight")) { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(0.05, 0, 0))}
+		if (this.heldKeys.has("[")) vec3.rotateX(this.state.camera.direction, this.state.camera.direction, [0, 0, 0], -0.01);
+		if (this.heldKeys.has("]")) vec3.rotateX(this.state.camera.direction, this.state.camera.direction, [0, 0, 0], 0.01);
+		if (this.heldKeys.has("=")) { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(0, 0.05, 0))}
+		if (this.heldKeys.has("-")) { vec3.add(this.state.camera.position, this.state.camera.position, vec3.fromValues(0, -0.05, 0))}
+
+		const lookAtPos = vec3.add(vec3.create(), this.state.camera.position, this.state.camera.direction);
+		mat4.lookAt(this.state.cameraViewMatrix, this.state.camera.position, lookAtPos, this.state.camera.up);
+
+		let aspect = state.canvas.clientWidth / state.canvas.clientHeight; // Aspect ratio of the canvas
+		let near = 0.1; // Near clipping plane
+		let far = 100.0; // Far clipping plane
+		if (this.state.topDownView) // Use ortho
+		{
+			let zoom = 7;
+			mat4.ortho(this.state.cameraProjMatrix, -zoom * aspect, zoom * aspect, -zoom, zoom, near, far);
+		}
+		else // Use Perspective Matrix
+		{
+			let fovy = 85.0 * Math.PI / 180.0; // Vertical field of view in radians
+			mat4.perspective(this.state.cameraProjMatrix, fovy, aspect, near, far);
+		}
+	}
+
   // Runs once every frame non stop after the scene loads
   onUpdate(deltaTime) {
 	this.state.animator.update(deltaTime)
@@ -241,22 +311,12 @@ class Game {
 		this.state.nextBoxMove = performance.now() + 1000
 
 	}
-
-  	let camFront = vec3.fromValues(0, 0, 0);
-    vec3.add(camFront, state.camera.position, state.camera.front);
-    mat4.lookAt(this.state.cameraViewMatrix, state.camera.position, camFront, state.camera.up);
-
-    // Projection Matrix ....
-    let fovy = 90.0 * Math.PI / 180.0; // Vertical field of view in radians
-    let aspect = state.canvas.clientWidth / state.canvas.clientHeight; // Aspect ratio of the canvas
-    let near = 0.1; // Near clipping plane
-    let far = 100.0; // Far clipping plane
-    mat4.perspective(this.state.cameraProjMatrix, fovy, aspect, near, far);
+	this.updateCamera()
 
 	// Sun view and projection
-	const center = calculateWorldCenter(18, 12);
 	const sunDir = vec3.fromValues(-1, -1, 1);
-	calculateSunViewMatrix(this.state.sunViewMatrix, center, sunDir);
+	const worldCenter = calculateWorldCenter(18, 12);
+	calculateSunViewMatrix(this.state.sunViewMatrix, worldCenter, sunDir);
 	calculateSunProjMatrix(this.state.sunProjMatrix, calculateWorldRadius(18,12), 5);
 	mat4.mul(this.state.sunVPMatrix, this.state.sunProjMatrix, this.state.sunViewMatrix);
  }
