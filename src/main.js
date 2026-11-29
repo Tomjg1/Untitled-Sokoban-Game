@@ -20,12 +20,12 @@ window.onload = async () => {
  * @param {object - the game object that will use the mesh information} object 
  * @purpose - Helper function called as a callback function when the mesh is done loading for the object
  */
-async function createMesh(mesh, object, vertShader, fragShader) {
+async function createMesh(mesh, object, vertShader, fragShader, addToScene) {
   let testModel = new Model(state.gl, object, mesh);
   testModel.vertShader = vertShader ? vertShader : state.vertShaderSample;
   testModel.fragShader = fragShader ? fragShader : state.fragShaderSample;
   await testModel.setup();
-  addObjectToScene(state, testModel);
+  if (addToScene) { addObjectToScene(state, testModel); }
   return testModel;
 }
 
@@ -35,7 +35,7 @@ async function loadShaderSource(url) {
   return res.text();
 }
 
-async function initShader(gl, name, uniforms) {
+async function initShader(gl, name, uniforms, attributes = null) {
   const vertSource = await loadShaderSource(`assets/shaders/${name}.vert`)
   const fragSource = await loadShaderSource(`assets/shaders/${name}.frag`)
 
@@ -48,7 +48,17 @@ async function initShader(gl, name, uniforms) {
     uniformLocations.set(uniform, loc)
   }
 
-  return {program: shaderProgram, attribLocations: {}, uniformLocations};
+	const attribLocations = new Map()
+	if (attributes)
+	{
+	  for (const attribute of attributes) {
+		const loc = gl.getAttribLocation(shaderProgram, attribute)
+		if (loc === -1) { throw new Error(`Shader "${name}": attribute "${attribute}" not found or optimized out`) }
+		attribLocations.set(attribute, loc)
+	  }
+	}
+
+  return {program: shaderProgram, attribLocations, uniformLocations};
 }
 
 function createDepthObjects(gl, width, height) {
@@ -127,7 +137,8 @@ async function main() {
   const unlitFragSource = await loadShaderSource("assets/shaders/unlit.frag")
 
   const waterShader = await initShader(gl, "water", ['uProjection', 'uView','uPos', 'uSize', 'uViewportSize','uDepthTexture'])
-  const quadShader  = await initShader(gl, "quad", ['uProjection', 'uPos', 'uSize', 'uLinearizeDepth'])
+  const quadShader  = await initShader(gl, "quad",  ['uProjection', 'uPos', 'uSize', 'uLinearizeDepth'])
+  const goalShader  = await initShader(gl, "goal",  ['uProjectionMatrix', 'uModelMatrix', 'uViewMatrix'], ['aPosition', 'aUV'])
 
   const unlitShaderProgram = initShaderProgram(gl, unlitVertSource, unlitFragSource)
 
@@ -162,7 +173,8 @@ async function main() {
     samplerNormExists: 0,
 	quadShader,
 	waterShader,
-	unlitShader: unlitProgramInfo
+	unlitShader: unlitProgramInfo,
+	goalShader
   };
 
   state.numLights = state.pointLights.length;
@@ -248,6 +260,8 @@ function startRendering(gl, state) {
 
 	drawWater(gl, deltaTime, state);
 
+	drawGoal(gl, state);
+
 	drawScreenQuads(gl, deltaTime, state);
     game.onUpdate(deltaTime); //constantly call our game loop
 
@@ -261,8 +275,8 @@ function startRendering(gl, state) {
 function drawWater(gl, deltaTime, state) {
 	gl.bindVertexArray(null)
 	gl.useProgram(state.waterShader.program);
-	let pos = vec3.fromValues(0,-0.4,0);
-	let size = 20.0;
+	let pos = vec3.fromValues(10,-0.4,0);
+	let size = 50.0;
 
 	gl.activeTexture(gl.TEXTURE0);
 	gl.bindTexture(gl.TEXTURE_2D, state.cameraDepthData.texture);
@@ -275,6 +289,51 @@ function drawWater(gl, deltaTime, state) {
 	gl.uniformMatrix4fv(state.waterShader.uniformLocations.get('uView'), false, state.cameraViewMatrix);
 
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function drawGoal(gl, state) {
+
+	gl.depthMask(false);
+	let object = state.goalObject;
+	let modelMatrix = mat4.create();
+	let negCentroid = vec3.fromValues(0.0, 0.0, 0.0);
+	vec3.negate(negCentroid, object.centroid);
+	mat4.translate(modelMatrix, modelMatrix, object.model.position);
+	mat4.translate(modelMatrix, modelMatrix, object.centroid);
+	mat4.mul(modelMatrix, modelMatrix, object.model.rotation);
+	mat4.scale(modelMatrix, modelMatrix, object.model.scale);
+	mat4.translate(modelMatrix, modelMatrix, negCentroid);
+	object.modelMatrix = modelMatrix;
+
+	// Build a VAO for the goal shader 
+	if (!object.goalVao) {
+		const posLoc = state.goalShader.attribLocations.get('aPosition');
+		const uvLoc  = state.goalShader.attribLocations.get('aUV');
+		const attrs  = object.buffers.attributes;
+
+		object.goalVao = gl.createVertexArray();
+		gl.bindVertexArray(object.goalVao);
+
+		gl.bindBuffer(gl.ARRAY_BUFFER, attrs.position);
+		gl.enableVertexAttribArray(posLoc);
+		gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+
+		gl.bindBuffer(gl.ARRAY_BUFFER, attrs.uv);
+		gl.enableVertexAttribArray(uvLoc);
+		gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
+
+		gl.bindVertexArray(null);
+	}
+
+	gl.useProgram(state.goalShader.program);
+	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uProjectionMatrix'), false, state.cameraProjMatrix);
+	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uViewMatrix'), false, state.cameraViewMatrix);
+	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uModelMatrix'), false, object.modelMatrix);
+
+	gl.bindVertexArray(object.goalVao);
+	gl.drawArrays(gl.TRIANGLES, 0, object.buffers.numVertices / 3);
+	gl.bindVertexArray(null);
+	gl.depthMask(true);
 }
 
 function drawScreenQuads(gl, deltaTime, state) {

@@ -10,7 +10,7 @@ Project demos December 3rd.
 ### Graphics 
 - [ ] Finalize water shader. 
   - [ ] Add refraction with noise texture. 
-- [ ] Exit/goal tile effect. (light circle or something...) 
+- [x] Exit/goal tile effect. (light circle or something...) 
 - [ ] Adjustable fog effect for level transitions. 
   - [ ] Variable in game state object to control effect 0 - 1. 
 - [ ] Build scene for level 0. (.blend file)

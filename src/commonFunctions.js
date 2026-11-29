@@ -511,14 +511,14 @@ function addCustom(object, state, vertShader = null, fragShader = null) {
   return tempObject;
 }
 
-async function addMesh(object, vertShader = null, fragShader = null) {
+async function addMesh(object, vertShader = null, fragShader = null, addToScene = true) {
   if (state.meshCache[object.fileName]) { // a way to load the mesh faster by re-using model data
-    const created = await createMesh(state.meshCache[object.fileName], object, vertShader, fragShader);
+    const created = await createMesh(state.meshCache[object.fileName], object, vertShader, fragShader, addToScene);
     return created;
   } else {
     const mesh = await parseOBJFileToJSON(object.fileName);
     state.meshCache[object.fileName] = mesh;
-    const created = await createMesh(mesh, object, vertShader, fragShader);
+    const created = await createMesh(mesh, object, vertShader, fragShader, addToScene);
     return created;
   }
 }

@@ -41,7 +41,7 @@ class Game {
 			  //name: "Universal_A_Alb.png",
 			},
 		  },
-			position: vec3.fromValues(5, 0, 5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+			position: vec3.fromValues(4.5, 0, 4.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
 		this.state.animator.addObject(position, sceneObject, type);
@@ -158,6 +158,14 @@ class Game {
 	this.state.sunVPMatrix = mat4.create();
 	
 	this.state.animator = new Animator();
+
+	this.state.goalObject = await addMesh({name: `Goal`, type: "mesh", fileName: "Goal.obj",
+		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
+			  //name: "Universal_A_Alb.png",
+			},
+		  },
+			position: vec3.fromValues(16.5, 0, 3.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		}, null, null, false);
 
     // // this just prevents the context menu from popping up when you right click
     // document.addEventListener("contextmenu", (e) => {
