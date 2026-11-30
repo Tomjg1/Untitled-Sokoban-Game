@@ -172,7 +172,7 @@ class Game {
 		document.addEventListener("keyup", this.onKeyUp);
 	  }
   async loadLevel(index) {
-	  	//this.state.animator.clearObjects();
+	  	this.state.animator.clearObjects(state);
 	  	removeObject(this.state, 'Env_Main');
 		var envMain = await spawnObject({name: `Env_Main`, type: "mesh", fileName: LEVEL_DATA[index].envFile,
 		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png", }, },
@@ -184,6 +184,9 @@ class Game {
 	  	this.state.goalObject.model.position = vec3.fromValues(LEVEL_DATA[index].exitPos[0], 0,LEVEL_DATA[index].exitPos[1]);
 
 		this.state.currentLevel = index;
+
+		this.state.tempBoxPos = {x: 5, z: 5};
+		await this.createAnimatedObject(this.state.tempBoxPos, "player")
   }
 
   startLevelTransition(nextLevel) {

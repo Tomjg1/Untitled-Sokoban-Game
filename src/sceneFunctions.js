@@ -19,6 +19,14 @@ function removeObject(state, name) {
   return state.objects.splice(index, 1)[0];
 }
 
+function removeObjectByRef(state, obj) {
+  const index = state.objects.indexOf(obj);
+
+  if (index === -1) { return null; }
+
+  return state.objects.splice(index, 1)[0];
+}
+
 async function spawnObject(object, state) {
   if (object.type === "mesh") {
     return await addMesh(object);

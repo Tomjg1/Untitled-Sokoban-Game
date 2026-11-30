@@ -55,7 +55,10 @@ class Animator {
     return sceneRef;
   }
 
-	clearObjects() {
+	clearObjects(state) {
+		for (const {sceneRef} of this.objects.values()) {
+			removeObjectByRef(state, sceneRef);
+		}
 		this.objects.clear();
 		this.finished = true;
 	}
