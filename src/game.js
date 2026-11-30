@@ -1,6 +1,6 @@
 const LEVEL_DATA = [
 		{
-			levelFile: "L1.obj",
+			envFile: "L1.obj",
 			cameraPerspective: {
 				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -10,7 +10,22 @@ const LEVEL_DATA = [
 				position: [8, 10, 6],
 				direction: [0, -1, 0],
 				up: [0, 0, -1]
-			}
+			},
+			exitPos: [16.5,3.5]
+		},
+		{
+			envFile: "L2.obj",
+			cameraPerspective: {
+				position: [8, 5.5, 6.5],
+				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+			exitPos: [14.5,2.5]
 		}
 ]
 
@@ -134,6 +149,18 @@ class Game {
 				  this.state.camera.up = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraPerspective.up);
 			  }
 			  break;
+			case "0":
+			  e.preventDefault();
+			  this.state.showFramebuffers = !this.state.showFramebuffers;
+			  break;
+			case "1":
+			  e.preventDefault();
+			  this.startLevelTransition(0)
+			  break;
+			case "2":
+			  e.preventDefault();
+			  this.startLevelTransition(1)
+			  break;
 			default:
 			  break;
 		  }
@@ -144,11 +171,55 @@ class Game {
 		document.addEventListener("keydown", this.onKeyDown);
 		document.addEventListener("keyup", this.onKeyUp);
 	  }
+  async loadLevel(index) {
+	  	//this.state.animator.clearObjects();
+	  	removeObject(this.state, 'Env_Main');
+		var envMain = await spawnObject({name: `Env_Main`, type: "mesh", fileName: LEVEL_DATA[index].envFile,
+		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png", }, },
+		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		}, this.state);
+
+		this.state.camera.position = LEVEL_DATA[index].cameraPerspective.position;
+		this.state.camera.direction = LEVEL_DATA[index].cameraPerspective.direction;
+	  	this.state.goalObject.model.position = vec3.fromValues(LEVEL_DATA[index].exitPos[0], 0,LEVEL_DATA[index].exitPos[1]);
+
+		this.state.currentLevel = index;
+  }
+
+  startLevelTransition(nextLevel) {
+	  this.state.swappingLevel = true;
+	  this.state.swapProgress = 0.0;
+	  this.state.nextLevel = nextLevel;
+	  this.startFogAnim(1.0)
+  }
+
+  startFogAnim(target) {
+		this.state.fogAnimFrom = this.state.fogAmount;
+		this.state.fogAnimTo = target;
+		this.state.fogAnimT = 0.0;
+  }
+
+  animateFog(deltaTime) {
+	  if (this.state.swappingLevel)
+	  {
+		  this.state.fogAnimT = Math.min(this.state.fogAnimT + Math.min(deltaTime, 0.05), 1);
+		  this.state.fogAmount = lerp(this.state.fogAnimFrom, this.state.fogAnimTo, easeInCubic(this.state.fogAnimT));
+	  }
+	  else
+	  {
+		  this.state.fogAnimT = Math.min(this.state.fogAnimT + Math.min(deltaTime * 0.5, 0.05), 1);
+		  this.state.fogAmount = lerp(this.state.fogAnimFrom, this.state.fogAnimTo, easeOutCubic(this.state.fogAnimT));
+	  }
+  }
+
   // runs once on startup after the scene loads the objects
   async onStart() {
     console.log("On start");
 	this.state.currentLevel = 0;
 	this.state.topDownView = false;
+	this.state.swappingLevel = false;
+	this.state.swapProgress = 0.0;
+	this.state.nextLevel = 0;
 	this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
 	this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
 	this.state.cameraViewMatrix = mat4.create();
@@ -161,6 +232,12 @@ class Game {
 	this.state.fogStart = 6.0;
 	this.state.fogEnd = 18.0;
 	this.state.fogAmount = 1.0;
+
+	this.state.fogAnimFrom = 1.0;
+	this.state.fogAnimTo = 1.0;
+	this.state.fogAnimT = 1.0;
+
+	this.state.showFramebuffers = false;
 	
 	this.state.animator = new Animator();
 
@@ -247,9 +324,13 @@ class Game {
 	this.state.tempBoxPos = {x: 5, z: 5};
 	this.state.tempBoxPos2 = {x: 3, z: 3};
 	this.state.nextBoxMove = performance.now();
-	this.createAnimatedObject(this.state.tempBoxPos, "player")
-	this.createAnimatedObject(this.state.tempBoxPos2, "box")
+	await this.createAnimatedObject(this.state.tempBoxPos, "player")
+	await this.createAnimatedObject(this.state.tempBoxPos2, "box")
 	this.setupControls();
+
+	await this.loadLevel(0);
+
+	this.startFogAnim(0.0);
   }
 
 	updateCamera()
@@ -325,10 +406,16 @@ class Game {
 
 	}
 	this.updateCamera();
+	this.animateFog(deltaTime);
 	
-	if (this.state.fogAmount > 0.0) {
-		this.state.fogAmount = this.state.fogAmount -= 0.33 * deltaTime;
-		if (this.state.fogAmount < 0.0) { this.state.fogAmount = 0.0; }
+
+	if (this.state.swappingLevel == true && this.state.swapProgress < 1) {
+		this.state.swapProgress = Math.min(this.state.swapProgress + deltaTime * 0.75, 1);
+		if (this.state.swapProgress == 1) {
+			this.state.swappingLevel = false;
+			this.startFogAnim(0.0);
+			this.loadLevel(this.state.nextLevel);
+		}
 	}
 
 	// Sun view and projection

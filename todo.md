@@ -13,11 +13,12 @@ Project demos December 3rd.
 - [x] Exit/goal tile effect. (light circle or something...) 
 - [x] Adjustable fog effect for level transitions. 
   - [x] Variable in game state object to control effect 0 - 1. 
-- [ ] Build scene for level 0. (.blend file)
+- [x] Build scene for level 0. (.blend file)
 - [x] Build scene for level 1. 
 - [ ] Build scene for level 2. 
 - [ ] Build scene for level 3. 
 - [x] Camera perspective switching. 
+- [x] Smooth Level transitions with fog.
 
 ## Tasks Thomas
 - [ ] create level 0 map layout.
@@ -26,14 +27,12 @@ Project demos December 3rd.
 - [ ] Parse level .txt files.
 - [ ] Player input and not going into water or walls.
 - [ ] Player exit logic (move to next level).
-    - [ ] Function for Rordo to get position of goal tile.
     - [ ] Adding array of level data like obj files and camera positions.
 - [ ] Undo logic.
     - [ ] Hook into animation.
 - [ ] Pushing objects (creates/NPCs).
 - [ ] Crates falling into water and then walkable.
     - [ ] Hook into rordos animation system.
-- [ ] Smooth Level transitions with fog.
 - [ ] Goblins (kill player if directly up/down/left/right, safe on diagonals).
     - [ ] Hook into animation system for player/goblin death.
 ### Strech Gameplay 

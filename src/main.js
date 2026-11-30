@@ -1,6 +1,6 @@
 var state = {};
 var game;
-var sceneFile = "L1.json"; // can change this to be the name of your scene
+var sceneFile = "Sokoban_Base_Scene.json"; // can change this to be the name of your scene
 
 // This function loads on window load, uses async functions to load the scene then try to render it
 window.onload = async () => {
@@ -276,7 +276,7 @@ function startRendering(gl, state) {
 
 	drawGoal(gl, state);
 
-	drawScreenQuads(gl, deltaTime, state);
+	if (state.showFramebuffers) { drawScreenQuads(gl, deltaTime, state); }
     game.onUpdate(deltaTime); //constantly call our game loop
 
     // Request another frame when this one is done

@@ -2,6 +2,13 @@
 function easeInOutQuad(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 function easeInExpo(x)    { return x === 0 ? 0 : Math.pow(2, 10 * x - 10); }
 function easeOutCubic(x)  { return 1 - Math.pow(1 - x, 3); }
+function easeInCubic(x)   { return x * x * x; }
+function easeOutQuad(x)   { return 1 - (1 - x) * (1 - x); }
+
+function moveTowards(current, target, maxDelta) {
+  if (Math.abs(target - current) <= maxDelta) return target;
+  return current + Math.sign(target - current) * maxDelta;
+}
 
 const lerp = (a, b, t) => a * (1 - t) + b * t;
 
