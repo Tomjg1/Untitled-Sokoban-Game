@@ -114,7 +114,10 @@ class RenderObject {
         diffuseSampler: this.gl.getUniformLocation(shaderProgram, 'uDiffuseTexture'),
         normalSampler: this.gl.getUniformLocation(shaderProgram, 'uNormalTexture'),
         normalSamplerExists: this.gl.getUniformLocation(shaderProgram, "uNormalSamplerExists"),
-        samplerExists: this.gl.getUniformLocation(shaderProgram, "uDiffuseSamplerExists")
+        samplerExists: this.gl.getUniformLocation(shaderProgram, "uDiffuseSamplerExists"),
+        fogStart: this.gl.getUniformLocation(shaderProgram, "uFogStart"),
+        fogEnd: this.gl.getUniformLocation(shaderProgram, "uFogEnd"),
+        fogColor: this.gl.getUniformLocation(shaderProgram, "uFogColor"),
         // ambientVal: this.gl.getUniformLocation(shaderProgram, 'ambientVal'),
         // specularVal: this.gl.getUniformLocation(shaderProgram, 'specularVal'),
         // nVal: this.gl.getUniformLocation(shaderProgram, 'nVal'),

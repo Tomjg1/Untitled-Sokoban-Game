@@ -156,6 +156,11 @@ class Game {
 	this.state.sunViewMatrix = mat4.create();
 	this.state.sunProjMatrix = mat4.create();
 	this.state.sunVPMatrix = mat4.create();
+
+	this.state.fogColor = vec3.fromValues(0.9, 0.85, 1.0);
+	this.state.fogStart = 6.0;
+	this.state.fogEnd = 18.0;
+	this.state.fogAmount = 1.0;
 	
 	this.state.animator = new Animator();
 
@@ -319,7 +324,12 @@ class Game {
 		this.state.nextBoxMove = performance.now() + 1000
 
 	}
-	this.updateCamera()
+	this.updateCamera();
+	
+	if (this.state.fogAmount > 0.0) {
+		this.state.fogAmount = this.state.fogAmount -= 0.33 * deltaTime;
+		if (this.state.fogAmount < 0.0) { this.state.fogAmount = 0.0; }
+	}
 
 	// Sun view and projection
 	const sunDir = vec3.fromValues(-1, -1, 1);

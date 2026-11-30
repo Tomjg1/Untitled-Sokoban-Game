@@ -136,9 +136,23 @@ async function main() {
   const unlitVertSource = await loadShaderSource("assets/shaders/unlit.vert")
   const unlitFragSource = await loadShaderSource("assets/shaders/unlit.frag")
 
-  const waterShader = await initShader(gl, "water", ['uProjection', 'uView','uPos', 'uSize', 'uViewportSize','uDepthTexture'])
+  const waterShader = await initShader(gl, "water", ['uProjection',
+	  												 'uView',
+	  												 'uPos',
+	  											     'uSize',
+	  												 'uViewportSize',
+	  												 'uDepthTexture',
+	  												 'uFogColor',
+	  												 'uFogStart',
+	  												 'uFogEnd',
+  ])
   const quadShader  = await initShader(gl, "quad",  ['uProjection', 'uPos', 'uSize', 'uLinearizeDepth'])
-  const goalShader  = await initShader(gl, "goal",  ['uProjectionMatrix', 'uModelMatrix', 'uViewMatrix'], ['aPosition', 'aUV'])
+  const goalShader  = await initShader(gl, "goal",  ['uProjectionMatrix',
+	  												 'uModelMatrix',
+	  												 'uViewMatrix',
+	  												 'uFogColor',
+	  												 'uFogStart',
+	  												 'uFogEnd',], ['aPosition', 'aUV'])
 
   const unlitShaderProgram = initShaderProgram(gl, unlitVertSource, unlitFragSource)
 
@@ -288,6 +302,11 @@ function drawWater(gl, deltaTime, state) {
 	gl.uniformMatrix4fv(state.waterShader.uniformLocations.get('uProjection'), false, state.cameraProjMatrix);
 	gl.uniformMatrix4fv(state.waterShader.uniformLocations.get('uView'), false, state.cameraViewMatrix);
 
+	gl.uniform3fv(state.waterShader.uniformLocations.get('uCameraPos'), state.camera.position);
+	gl.uniform3fv(state.waterShader.uniformLocations.get('uFogColor'), state.fogColor); 
+	gl.uniform1f(state.waterShader.uniformLocations.get('uFogStart'), lerp(state.fogStart, 0.0, state.fogAmount));
+	gl.uniform1f(state.waterShader.uniformLocations.get('uFogEnd'), lerp(state.fogEnd, 0.0, state.fogAmount));
+
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
@@ -329,6 +348,10 @@ function drawGoal(gl, state) {
 	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uProjectionMatrix'), false, state.cameraProjMatrix);
 	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uViewMatrix'), false, state.cameraViewMatrix);
 	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uModelMatrix'), false, object.modelMatrix);
+
+	gl.uniform3fv(state.goalShader.uniformLocations.get('uFogColor'), state.fogColor); 
+	gl.uniform1f(state.goalShader.uniformLocations.get('uFogStart'), lerp(state.fogStart, 0.0, state.fogAmount));
+	gl.uniform1f(state.goalShader.uniformLocations.get('uFogEnd'), lerp(state.fogEnd, 0.0, state.fogAmount));
 
 	gl.bindVertexArray(object.goalVao);
 	gl.drawArrays(gl.TRIANGLES, 0, object.buffers.numVertices / 3);
@@ -438,6 +461,11 @@ function drawScene(gl, deltaTime, state, viewMatrix, projectionMatrix) {
 	  gl.activeTexture(gl.TEXTURE2);
 	  gl.bindTexture(gl.TEXTURE_2D, state.shadowData.texture);
 	  gl.uniform1i(object.programInfo.uniformLocations.shadowSampler, 2);
+
+      gl.uniform3fv(object.programInfo.uniformLocations.fogColor, state.fogColor);
+      gl.uniform1f(object.programInfo.uniformLocations.fogStart, object.material.diffuse);
+      gl.uniform1f(object.programInfo.uniformLocations.fogStart, lerp(state.fogStart, 0.0, state.fogAmount));
+      gl.uniform1f(object.programInfo.uniformLocations.fogEnd, lerp(state.fogEnd, 0.0,state.fogAmount));
 
       {
         // Bind the buffer we want to draw

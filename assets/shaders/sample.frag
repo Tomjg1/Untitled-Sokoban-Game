@@ -13,6 +13,11 @@ uniform sampler2D uNormalTexture;
 uniform int uNormalSamplerExists;
 uniform int uDiffuseSamplerExists;
 
+// Fog Controls
+uniform float uFogStart;
+uniform float uFogEnd;
+uniform vec3  uFogColor;
+
 in vec3 oNormal;
 in vec2 oUV;
 in vec3 oFragPosition;
@@ -89,6 +94,11 @@ vec3 calcNormal(vec3 normal, vec3 bitangent)
 	return normalize(mat3(T, B, N) * n);
 }
 
+float calcFogAmount(float start, float end, float dist)
+{
+	return clamp((dist - start) / (end - start), 0.0, 1.0);
+}
+
 out vec4 fragColor;
 void main() {
 	DirectionalLight sun;
@@ -109,5 +119,9 @@ void main() {
 	}
 
 	float shadow = calcShadow(oFragPosLightSpace, oNormal, sun.direction);
-	fragColor = vec4(calcDirectionalLight(sun, normal, diffuse, shadow), 1.0);
+
+	float eyeDepth = 1.0 / gl_FragCoord.w;
+	float fogAmount = calcFogAmount(uFogStart, uFogEnd, eyeDepth);
+	vec3 litColor = calcDirectionalLight(sun, normal, diffuse, shadow);
+	fragColor = vec4(mix(litColor, uFogColor, fogAmount), 1.0);
 }
