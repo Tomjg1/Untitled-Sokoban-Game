@@ -233,7 +233,7 @@ function updateAttributes(ls) {
     let pc = ls.pieces[i]
     let sq = ls.board.getSquare(pc.x, pc.y)
     // floatables should die in the water and become walkable
-    if (pc.floats && sq.water) {
+    if (pc.floats && sq.water && !sq.walkable) {
       sq.walkable = true
       pc.dead = true
     }

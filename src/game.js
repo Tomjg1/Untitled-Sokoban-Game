@@ -425,7 +425,8 @@ class Game {
 			instant: false
           }
           // check to see if we need to drop it in the water if it can float
-          if (piece.floats && ls.board.getSquare(new_x, new_y).water) {
+          const sq = ls.board.getSquare(new_x, new_y)
+          if (piece.floats && sq.water && !sq.walkable) {
             move.inWater = true
           }
           moves.push(move);
