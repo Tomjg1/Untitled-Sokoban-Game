@@ -485,7 +485,7 @@ function drawScene(gl, deltaTime, state, viewMatrix, projectionMatrix) {
         }
 
         //check for normal texture and apply it
-        if (object.model.textureNorm != null && object.model.shaderType == 3) {
+        if (object.model.textureNorm != null && object.shaderType == 3) {
           state.samplerNormExists = 1;
           gl.activeTexture(gl.TEXTURE1);
           gl.uniform1i(object.programInfo.uniformLocations.normalSamplerExists, state.samplerNormExists);

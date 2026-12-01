@@ -1,6 +1,7 @@
 const LEVEL_DATA = [
 		{
 			envFile: "L1.obj",
+			envStoneFile: "L1_stone.obj",
 			cameraPerspective: {
 				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -46,9 +47,6 @@ class Game {
 		  ["box", "Box.obj"],
 		  ["player", "Player.obj"],
 		]);
-		if (!objNames.has(type)) {
-			console.log("SHIT")
-		}
 
 		var sceneObject = await spawnObject({
 		  name: `Object`, type: "mesh", fileName: objNames.get(type),
@@ -171,6 +169,7 @@ class Game {
 		document.addEventListener("keydown", this.onKeyDown);
 		document.addEventListener("keyup", this.onKeyUp);
 	  }
+
   async loadLevel(index) {
 	  	this.state.animator.clearObjects(state);
 	  	removeObject(this.state, 'Env_Main');
@@ -179,6 +178,11 @@ class Game {
 		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
+		var envStone = await spawnObject({name: `Env_Stone`, type: "mesh", fileName: LEVEL_DATA[index].envStoneFile,
+		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb.png", }, normalTexture: { name: "Stone_Nrm.png", }},
+		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		}, this.state);
+console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, envStone.shaderType);
 		this.state.camera.position = LEVEL_DATA[index].cameraPerspective.position;
 		this.state.camera.direction = LEVEL_DATA[index].cameraPerspective.direction;
 	  	this.state.goalObject.model.position = vec3.fromValues(LEVEL_DATA[index].exitPos[0], 0,LEVEL_DATA[index].exitPos[1]);
