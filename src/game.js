@@ -17,7 +17,8 @@ const LEVEL_DATA = [
 		},
 		{
 			envFile: "L2.obj",
-      mapFile: "Level_2_Map.txt",
+      mapFile: "Level_0_Map.txt",
+			envStoneFile: "L1_stone.obj",
 			cameraPerspective: {
 				position: [8, 5.5, 6.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -178,6 +179,17 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
 
 		this.state.currentLevel = index;
 
+    const {map, err} = await readMap(`assets/levels/${LEVEL_DATA[this.state.currentLevel].mapFile}`)
+    if (err != null) {
+      console.log(err.error)
+      return
+    }
+    this.gameMap = map
+    this.level_state = new LevelState(this.gameMap)
+    loadObjects(this.level_state, (p) => {
+      this.createAnimatedObject({x: p.x, z: p.y}, p.graphic)
+    })
+
   }
 
   startLevelTransition(nextLevel) {
@@ -217,13 +229,13 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
     this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
 
-    const {map, err} = await readMap(`assets/levels/${LEVEL_DATA[this.state.currentLevel].mapFile}`)
+    /*const {map, err} = await readMap(`assets/levels/${LEVEL_DATA[this.state.currentLevel].mapFile}`)
     if (err != null) {
       console.log(err.error)
       return
     }
     this.gameMap = map
-    this.level_state = new LevelState(this.gameMap)
+    this.level_state = new LevelState(this.gameMap)*/
 
     this.state.cameraViewMatrix = mat4.create();
     this.state.cameraProjMatrix = mat4.create();
@@ -324,9 +336,9 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     //     this.collidableObjects.push(tempObject);  // say these can be collided into
     //   }
 	
-  loadObjects(this.level_state, (p) => {
+  /*loadObjects(this.level_state, (p) => {
     this.createAnimatedObject({x: p.x, z: p.y}, p.graphic)
-  })
+  })*/
 
 	this.state.nextBoxMove = performance.now();
 	this.setupControls();
