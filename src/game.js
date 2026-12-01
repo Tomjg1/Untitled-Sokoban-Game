@@ -1,6 +1,7 @@
 const LEVEL_DATA = [
 		{
 			envFile: "L1.obj",
+      mapFile: "Level_1_Map.txt",
 			envStoneFile: "L1_stone.obj",
 			cameraPerspective: {
 				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
@@ -16,6 +17,7 @@ const LEVEL_DATA = [
 		},
 		{
 			envFile: "L2.obj",
+      mapFile: "Level_2_Map.txt",
 			cameraPerspective: {
 				position: [8, 5.5, 6.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -35,6 +37,7 @@ class Game {
     this.state = state;
     this.spawnedObjects = [];
     this.collidableObjects = [];
+    this.move_buffer = new Input()
   }
 
   // example - we can add our own custom method to our game and call it using 'this.customMethod()'
@@ -95,42 +98,28 @@ class Game {
 		  if (e.repeat) return;
 		  this.heldKeys.add(e.key);
 
+      const move = new Move()
+      move.type = MOVE_TYPE.PLAYER
 		  switch (e.key) {
 			case "a":
-				e.preventDefault();
-				if (this.state.animator.finished == true) {
-				  const currentPos = this.state.tempBoxPos;
-				  const newPos = {x: this.state.tempBoxPos.x - 1, z: this.state.tempBoxPos.z};
-				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
-				  this.state.tempBoxPos = newPos;
-				}
+			  e.preventDefault();
+        move.x = -1
+        this.move_buffer.putInput(move)
 			  break;
 			case "d":
-				e.preventDefault();
-				if (this.state.animator.finished == true) {
-				  const currentPos = this.state.tempBoxPos;
-				  const newPos = {x: this.state.tempBoxPos.x + 1, z: this.state.tempBoxPos.z};
-				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
-				  this.state.tempBoxPos = newPos;
-				}
+			  e.preventDefault();
+        move.x = 1
+        this.move_buffer.putInput(move)
 			  break;
 			case "w":
-				e.preventDefault();
-				if (this.state.animator.finished == true) {
-				  const currentPos = this.state.tempBoxPos;
-				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z - 1};
-				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
-				  this.state.tempBoxPos = newPos;
-				}
+			  e.preventDefault();
+        move.y = -1
+        this.move_buffer.putInput(move)
 			  break;
 			case "s":
-				e.preventDefault();
-				if (this.state.animator.finished == true) {
-				  const currentPos = this.state.tempBoxPos;
-				  const newPos = {x: this.state.tempBoxPos.x, z: this.state.tempBoxPos.z + 1};
-				  this.state.animator.performMoves([{type: "player", from: currentPos, to: newPos}]);
-				  this.state.tempBoxPos = newPos;
-				}
+			  e.preventDefault();
+        move.y = 1
+        this.move_buffer.putInput(move)
 			  break;
 			case "q":
 			  e.preventDefault();
@@ -189,8 +178,6 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
 
 		this.state.currentLevel = index;
 
-		this.state.tempBoxPos = {x: 5, z: 5};
-		await this.createAnimatedObject(this.state.tempBoxPos, "player")
   }
 
   startLevelTransition(nextLevel) {
@@ -229,9 +216,14 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     this.state.nextLevel = 0;
     this.state.camera.position = LEVEL_DATA[this.state.currentLevel].cameraPerspective.position;
     this.state.camera.direction = LEVEL_DATA[this.state.currentLevel].cameraPerspective.direction;
-    const {map, err} = await readMap('assets/levels/Level_1_Map.txt')
-    console.log(map)
-    console.log(err)
+
+    const {map, err} = await readMap(`assets/levels/${LEVEL_DATA[this.state.currentLevel].mapFile}`)
+    if (err != null) {
+      console.log(err.error)
+      return
+    }
+    this.gameMap = map
+    this.level_state = new LevelState(this.gameMap)
 
     this.state.cameraViewMatrix = mat4.create();
     this.state.cameraProjMatrix = mat4.create();
@@ -332,11 +324,11 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     //     this.collidableObjects.push(tempObject);  // say these can be collided into
     //   }
 	
-	this.state.tempBoxPos = {x: 5, z: 5};
-	this.state.tempBoxPos2 = {x: 3, z: 3};
+  loadObjects(this.level_state, (p) => {
+    this.createAnimatedObject({x: p.x, z: p.y}, p.graphic)
+  })
+
 	this.state.nextBoxMove = performance.now();
-	await this.createAnimatedObject(this.state.tempBoxPos, "player")
-	await this.createAnimatedObject(this.state.tempBoxPos2, "box")
 	this.setupControls();
 
 	await this.loadLevel(0);
@@ -375,7 +367,7 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
 
   // Runs once every frame non stop after the scene loads
   onUpdate(deltaTime) {
-	this.state.animator.update(deltaTime)
+    this.state.animator.update(deltaTime)
     // TODO - Here we can add game logic, like moving game objects, detecting collisions, you name it. Examples of functions can be found in sceneFunctions
 
     // example: Rotate a single object we defined in our start method
@@ -384,7 +376,7 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     // example: Rotate all objects in the scene marked with a flag
     // this.state.objects.forEach((object) => {
     //   if (object.constantRotate) {
-    //     object.rotate('y', deltaTime * 0.5);
+    //object.rotate('y', deltaTime * 0.5);
     //   }
     // });
 
@@ -401,24 +393,29 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
 
     // example - call our collision check method on our cube
     // this.checkCollision(this.cube);
-	
-	if (this.state.animator.finished && this.state.nextBoxMove < performance.now()) {
-		if (this.state.tempBoxPos2.x === 3 && this.state.tempBoxPos2.z === 3)
-		{
-			this.state.animator.performMoves([{type: "box", from: {x: 3, z: 3}, to: {x: 2, z: 3}, instant: true}]);
-			this.state.tempBoxPos2 = {x: 2, z: 3};
-		}
-		else
-		{
-			this.state.animator.performMoves([{type: "box", from: {x: 2, z: 3}, to: {x: 3, z: 3}, inWater: true}]);
-			this.state.tempBoxPos2 = {x: 3, z: 3};
-		}
-		this.state.nextBoxMove = performance.now() + 1000
-
-	}
-	this.updateCamera();
-	this.animateFog(deltaTime);
-	
+    if (this.state.animator.finished && this.state.nextBoxMove < performance.now()) {
+      let moves = []
+      updateState(
+        this.level_state, 
+        ()=>{ return this.move_buffer.getInput() },
+        (ls, piece_idx, new_x, new_y) => {
+          const piece = ls.pieces[piece_idx]
+          let move = {
+            type: piece.graphic,
+            from: {x: piece.x, z: piece.y}, 
+            to: {x: new_x, z: new_y}, 
+          }
+          // check to see if we need to drop it in the water if it can float
+          if (piece.floats && ls.board.getSquare(new_x, new_y).water) {
+            move.inWater = true
+          }
+          moves.push(move);
+        }
+      )
+      this.state.animator.performMoves(moves)
+      this.updateCamera();
+      this.animateFog(deltaTime);
+    }
 
 	if (this.state.swappingLevel == true && this.state.swapProgress < 1) {
 		this.state.swapProgress = Math.min(this.state.swapProgress + deltaTime * 0.75, 1);

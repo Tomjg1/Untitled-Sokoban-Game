@@ -19,9 +19,9 @@ class LevelMap {
     this.buf  = []
   }
   getSquare(x, y) {
-    if (x < this.xLen && x >= 0) throw "x is out of bounds"
-    if (y < this.yLen && y >= 0) throw "y is out of bounds"
-    return buf[y * this.xLen + x]
+    if (x >= this.xLen && x < 0) throw "x is out of bounds"
+    if (y >= this.yLen && y < 0) throw "y is out of bounds"
+    return this.buf[y * this.xLen + x]
   }
   get length () {
     return buf.length
@@ -252,7 +252,7 @@ function levelParser_row(ps) {
   return error
 }
 
-function levelParser_row_end() {
+function levelParser_row_end(ps) {
   let error = null
   parseLoop: while (ps.i < ps.content.length) {
     console.log("end row", ps.i)
