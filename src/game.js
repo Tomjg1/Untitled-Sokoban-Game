@@ -428,13 +428,20 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
       this.updateCamera();
       this.animateFog(deltaTime);
     }
+    if (hasWon(this.level_state) && this.state.swappingLevel == false) {
+      this.level_state.won = false // HACK
+      console.log(hasWon(this.level_state))
+      console.log("swapping ========================")
+			this.startLevelTransition((this.state.currentLevel + 1) % LEVEL_DATA.length)
+      // level transition
+    }
 
 	if (this.state.swappingLevel == true && this.state.swapProgress < 1) {
 		this.state.swapProgress = Math.min(this.state.swapProgress + deltaTime * 0.75, 1);
 		if (this.state.swapProgress == 1) {
-			this.state.swappingLevel = false;
 			this.startFogAnim(0.0);
 			this.loadLevel(this.state.nextLevel);
+			this.state.swappingLevel = false;
 		}
 	}
 

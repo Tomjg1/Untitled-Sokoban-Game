@@ -77,7 +77,6 @@ function levelParser_start(ps) {
   let error = null
 
   parseLoop: while (ps.i < ps.content.length) {
-    console.log("start", ps.i)
     switch (ps.content[ps.i]) {
       case '/': // start of comment
         levelParser_comment(ps)
@@ -119,7 +118,6 @@ function levelParser_start(ps) {
 }
 
 function levelParser_comment(ps) {
-  console.log("comment", ps.i)
   let error = null
   ps.i++
   ps.rn++
@@ -146,7 +144,6 @@ function levelParser_map(ps) {
   let error = null
   
   parseLoop: while (ps.i < ps.content.length) {
-    console.log("map", ps.content[ps.i])
     switch (ps.content[ps.i]) {
       case '.': // water
       case '#': // floor
@@ -155,7 +152,6 @@ function levelParser_map(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
-        console.log(ps.map.xLen, ps.rowLen)
         ps.map.yLen++
         error = levelParser_row(ps);
         if (!ps.firstRow && ps.rowLen != ps.map.xLen) {
@@ -255,7 +251,6 @@ function levelParser_row(ps) {
 function levelParser_row_end(ps) {
   let error = null
   parseLoop: while (ps.i < ps.content.length) {
-    console.log("end row", ps.i)
     switch (ps.content[ps.i]) {
       case '\n':
         break parseLoop
@@ -362,7 +357,6 @@ async function readMap (filePath) {
   }
 
   error = levelParser_start(ps)
-  console.log(error)
   ps.map.log()
 
   return {map: ps.map, err: error}

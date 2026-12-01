@@ -74,6 +74,7 @@ class HistoryEntry {
 
 class LevelState {
   map
+  won = false
   history = []
   pieces = []
   board
@@ -236,6 +237,9 @@ function updateAttributes(ls) {
       sq.walkable = true
       pc.dead = true
     }
+    if (pc.character && sq.goal) {
+      ls.won = true
+    }
   }
 }
 
@@ -254,7 +258,7 @@ function updateState(ls, getMoveFunc, animatorFunc) {
   // get player move
   const move = getMoveFunc();
   // if there's no new move, no need to do any work
-  if (move == null) 
+  if (move == null || ls.won) 
     return
   // apply move to character
   if (move.type == MOVE_TYPE.REWIND) {
@@ -262,4 +266,8 @@ function updateState(ls, getMoveFunc, animatorFunc) {
     movePiece(ls, ls.character, move.x, move.y, animatorFunc)
     updateAttributes(ls)
   }
+}
+
+function hasWon(ls) {
+  return ls.won
 }

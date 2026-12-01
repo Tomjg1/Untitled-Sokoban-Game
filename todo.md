@@ -25,14 +25,14 @@ Project demos December 3rd.
 - [ ] Smooth Level transitions with fog.
 ### Gameplay 
 - [X] Parse level .txt files.
-- [ ] Player input and not going into water or walls.
-- [ ] Player exit logic (move to next level).
-    - [ ] Adding array of level data like obj files and camera positions.
+- [X] Player input and not going into water or walls.
+- [X] Player exit logic (move to next level).
+    - [X] Adding array of level data like obj files and camera positions.
 - [ ] Undo logic.
     - [ ] Hook into animation.
-- [ ] Pushing objects (creates/NPCs).
-- [ ] Crates falling into water and then walkable.
-    - [ ] Hook into rordos animation system.
+- [X] Pushing objects (creates/NPCs).
+- [X] Crates falling into water and then walkable.
+    - [X] Hook into rordos animation system.
 - [ ] Goblins (kill player if directly up/down/left/right, safe on diagonals).
     - [ ] Hook into animation system for player/goblin death.
 ### Strech Gameplay 
