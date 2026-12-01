@@ -31,16 +31,15 @@ class Animator {
   constructor() {
 	  this.finished = true;
 	  this.objects = new Map();
+	  this.nextID = 1000;
   }
 
   key(pos, type) { return `${pos.x},${pos.z},${type}`; }
 
   addObject(pos, sceneRef, type) {
-    const k = this.key(pos, type);
-    if (this.objects.has(k)) {
-      throw new Error(`Already have a "${type}" at ${pos.x},${pos.z}`);
-    }
-	this.objects.set(k, {
+    const handle = `ANIM{${this.nextID++}}`;
+    if (this.objects.has(handle)) { throw new Error(`Already have an object with handle ${handle}`); }
+	this.objects.set(handle, {
 		canonicalPos: { x: pos.x, z: pos.z },
 		sceneRef: sceneRef,
 		type: type,
@@ -52,7 +51,7 @@ class Animator {
 		animation: playerMoveAnimation
 	});
 	sceneRef.model.position = vec3.fromValues(pos.x + 0.5, 0, pos.z + 0.5);
-    return sceneRef;
+    return handle;
   }
 
 	clearObjects(state) {
@@ -73,47 +72,30 @@ class Animator {
 	performMoves(moves) {
 		if (!this.finished) return false;
 
-		// All moving objects
-		const moving = new Map();
-
 		for (const move of moves) {
-			const obj = this.objects.get(this.key(move.from, move.type));
-			if (obj) moving.set(obj, move);
-			else console.warn(`No "${move.type}" at ${move.from.x},${move.from.z} to move`);
-		}
-		if (moving.size === 0) return false;
-
-		// Where the objects will be after animations finish
-		const next = new Map();
-		for (const obj of this.objects.values()) {
-			const move = moving.get(obj);
-			const dest = move ? move.to : obj.canonicalPos;
-			const k = this.key(dest, obj.type);
-			if (next.has(k)) {
-				console.warn(`Move rejected, "${obj.type}" collision at ${dest.x},${dest.z}`);
-      			return false;
+			const obj = this.objects.get(move.handle);
+			if (!obj)
+			{
+				console.warn(`No animated object with handle ${move.handle} to move.`);
+				continue;
 			}
-			next.set(k, obj);
-		}
 
-		for (const [obj, { to, instant, inWater }] of moving) {
 			vec3.set(obj.startPos, obj.canonicalPos.x, 0, obj.canonicalPos.z);
-			vec3.set(obj.targetPos, to.x, 0, to.z);
-			obj.canonicalPos = { x: to.x, z: to.z };
-			obj.animData = this.getMoveAnimationData(obj.type, inWater)
-			obj.animTime = instant ? 0.001 : obj.animData.duration;
-			obj.targetPos[1] = inWater ? -0.8 : 0
+			vec3.set(obj.targetPos, move.to.x, 0, move.to.z);
+			obj.canonicalPos = { x: move.to.x, z: move.to.z };
+			obj.animData = this.getMoveAnimationData(obj.type, move.inWater)
+			obj.animTime = move.instant ? 0.001 : obj.animData.duration;
+			obj.targetPos[1] = move.inWater ? -0.8 : 0
 		}
 
-		this.objects = next;
 		this.finished = false;
 		return true;
 	}
 
 	update(deltaTime) {
 	  let animsInProgress = false;
-		for (const obj of this.objects.values()) {
-
+		for (const obj of this.objects.values())
+		{
 			if (obj.animTime <= 0) continue;
 
 			obj.animTime = Math.max(obj.animTime - deltaTime, 0);
@@ -133,6 +115,5 @@ class Animator {
 		}
 
 	  this.finished = !animsInProgress;
-
 	}
 }
