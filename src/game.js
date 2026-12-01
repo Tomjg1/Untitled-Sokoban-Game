@@ -37,7 +37,7 @@ class Game {
     this.state = state;
     this.spawnedObjects = [];
     this.collidableObjects = [];
-    this.move_buffer = new Input()
+    this.move_buffer = new Input(1)
   }
 
   // example - we can add our own custom method to our game and call it using 'this.customMethod()'

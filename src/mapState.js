@@ -81,7 +81,6 @@ class LevelState {
   character = -1
 
   constructor(map) {
-    console.log(map)
     this.board = new LevelMap()
     this.map = map
     this.board.xLen = map.xLen
@@ -89,7 +88,6 @@ class LevelState {
     let square = null
     let piece
     let hasExit = false
-    console.log("oop")
     for(let i=0; i<map.yLen; i++) {
       for (let j=0; j<map.xLen; j++) {
         const pos = i*map.xLen + j
@@ -200,9 +198,10 @@ function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
 
   // check if we can even move onto the tile
   if (!new_tile.walkable) {
-    // floating things can go on water!
-    if (new_tile.water && !ls.pieces[piece_idx].floats)
+    if (new_tile.water && ch.floats) {
+    } else {
       return false
+    }
   }
   // check if there is something else on the tile
   for (let i=0; i<ls.pieces.length; i++) {
