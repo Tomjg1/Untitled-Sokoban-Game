@@ -61,7 +61,7 @@ class Game {
 			position: vec3.fromValues(4.5, 0, 4.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
-		this.state.animator.addObject(position, sceneObject, type);
+		return this.state.animator.addObject(position, sceneObject, type);
 	}
 
   // example - create a collider on our object with various fields we might need (you will likely need to add/remove/edit how this works)
@@ -172,7 +172,7 @@ class Game {
 		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb.png", }, normalTexture: { name: "Stone_Nrm.png", }},
 		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
-console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, envStone.shaderType);
+
 		this.state.camera.position = LEVEL_DATA[index].cameraPerspective.position;
 		this.state.camera.direction = LEVEL_DATA[index].cameraPerspective.direction;
 	  	this.state.goalObject.model.position = vec3.fromValues(LEVEL_DATA[index].exitPos[0], 0,LEVEL_DATA[index].exitPos[1]);
@@ -186,9 +186,15 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
     }
     this.gameMap = map
     this.level_state = new LevelState(this.gameMap)
-    loadObjects(this.level_state, (p) => {
-      this.createAnimatedObject({x: p.x, z: p.y}, p.graphic)
-    })
+
+	const pending = [];
+	loadObjects(this.level_state, (p) => {
+	  pending.push(
+		this.createAnimatedObject({ x: p.x, z: p.y }, p.graphic)
+		  .then(handle => { p.animHandle = handle; })
+	  );
+	});
+	await Promise.all(pending);
 
   }
 
@@ -412,13 +418,15 @@ console.log("stone:", envStone.model.normalTexture, envStone.model.textureNorm, 
         ()=>{ return this.move_buffer.getInput() },
         (ls, piece_idx, new_x, new_y) => {
           const piece = ls.pieces[piece_idx]
+		  console.log(`Moving piece ${piece.animHandle} to (${piece.x},${piece.y})`)
           let move = {
-            type: piece.graphic,
-            from: {x: piece.x, z: piece.y}, 
+			handle: piece.animHandle,
             to: {x: new_x, z: new_y}, 
+			instant: false
           }
           // check to see if we need to drop it in the water if it can float
-          if (piece.floats && ls.board.getSquare(new_x, new_y).water) {
+          const sq = ls.board.getSquare(new_x, new_y)
+          if (piece.floats && sq.water && !sq.walkable) {
             move.inWater = true
           }
           moves.push(move);
