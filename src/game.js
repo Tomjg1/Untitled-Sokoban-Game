@@ -1,23 +1,7 @@
 const LEVEL_DATA = [
 		{
 			envFile: "L1.obj",
-      mapFile: "Level_1_Map.txt",
-			envStoneFile: "L1_stone.obj",
-			cameraPerspective: {
-				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
-				direction: [0, -0.8414708971977234, -0.5403023362159729],
-				up: [0, 1, 0]
-			},
-			cameraOrthographic: {
-				position: [8, 10, 6],
-				direction: [0, -1, 0],
-				up: [0, 0, -1]
-			},
-			exitPos: [16.5,3.5]
-		},
-		{
-			envFile: "L2.obj",
-		    mapFile: "Level_0_Map.txt",
+		    mapFile: "L1_Map.txt",
 			cameraPerspective: {
 				position: [8, 5.5, 6.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -31,8 +15,24 @@ const LEVEL_DATA = [
 			exitPos: [14.5,2.5]
 		},
 		{
+			envFile: "L2.obj",
+			mapFile: "L2_Map.txt",
+			envStoneFile: "L2_stone.obj",
+			cameraPerspective: {
+				position: [9.447597559541464, 5.494112342596054, 11.106341946870089],
+				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+			exitPos: [16.5,3.5]
+		},
+		{
 			envStoneFile: "L3_Stone.obj",
-		    mapFile: "Level_2_Map.txt",
+		    mapFile: "L3_Map.txt",
 			cameraPerspective: {
 				position: [8, 5.5, 6.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -206,7 +206,7 @@ class Game {
 	    if (LEVEL_DATA[index].envStoneFile)
 		{
 			await spawnObject({name: `Env_Stone`, type: "mesh", fileName: LEVEL_DATA[index].envStoneFile,
-				  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb.png", }, normalTexture: { name: "Stone_Nrm.png", }},
+				  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb_Border.png", }, normalTexture: { name: "Stone_Nrm.png", }},
 				  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
 			}, this.state);
 		}
