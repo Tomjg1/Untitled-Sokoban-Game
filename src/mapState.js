@@ -68,12 +68,6 @@ function makeGoblin() {
 }
 
 
-class HistoryEntry {
-  entity
-  pos
-}
-
-
 class LevelState {
   map
   won = false
@@ -203,9 +197,19 @@ function updatePieceLocation(ls, piece_idx, x_pos, y_pos, intoWater = false) {
   } else {
     new_tile.tile_space_idx = piece_idx
   }
+
+  let move_list = ls.history[ls.history.length-1]
+  let entry = new HistoryEntry()
+  entry.entity = piece_idx
+  entry.in_water = intoWater
+  entry.old_pos_x = ps.x
+  entry.old_pos_y = ps.y
+  move_list.push(entry)
+
   old_tile.tile_space_idx = ls.nil_piece
   ps.x = x_pos
   ps.y = y_pos
+
 }
 
 function moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc) {
@@ -257,44 +261,6 @@ function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
   return true
 }
 
-function movePiece2(ls, piece_idx, x_diff, y_diff, animatorFunc) {
-  const new_y = ch.y + y_diff
-  if (new_y < 0 || new_y >= ls.board.yLen || new_x < 0 || new_x >= ls.board.xLen)
-    return false
-  let walkable = true
-  const new_tile = ls.board.getSquare(new_x, new_y)
-
-  // check if we can even move onto the tile
-  if (!new_tile.walkable) {
-    if (new_tile.water && ch.floats) {
-    } else {
-      return false
-    }
-  }
-  // check if there is something else on the tile
-  for (let i=0; i<ls.pieces.length; i++) {
-    const piece = ls.pieces[i]
-    if (piece.dead) { // dead objects can be ignored
-      continue
-    }
-    if (piece.x == new_x && piece.y == new_y) {
-      if (!piece.pushable) {
-        return false
-      }
-      walkable = movePiece(ls, i, x_diff, y_diff, animatorFunc)
-    }
-  }
-  if (!walkable) {
-    return false
-  }
-  // run animation
-  animatorFunc(ls, piece_idx, new_x, new_y)
-  // update state
-  ch.x += x_diff
-  ch.y += y_diff
-  return true
-}
-
 function updateAttributes(ls) {
   for (let i=0; i<ls.pieces.length; i++) {
     let pc = ls.pieces[i]
@@ -303,9 +269,6 @@ function updateAttributes(ls) {
     if (pc.floats && sq.water && !sq.walkable) {
       sq.walkable = true
       pc.dead = true
-    }
-    if (pc.character && sq.goal) {
-      ls.won = true
     }
   }
 }
@@ -321,17 +284,57 @@ class Move {
   y = 0
 }
 
-function updateState(ls, getMoveFunc, animatorFunc) {
+class HistoryEntry {
+  entity
+  in_water
+  old_pos_x
+  old_pos_y
+}
+
+function applyHistoryEntry(ls, entry, undoAnimatorFunc) {
+  let ps = ls.pieces[entry.entity]
+  let sq = ls.board.getSquare(ps.x, ps.y)
+  if (entry.in_water) {
+    sq.water_slot_idx = ls.nil_piece
+  } else {
+    sq.tile_space_idx = ls.nil_piece
+  }
+  sq = ls.board.getSquare(entry.old_pos_x, entry.old_pos_y)
+  sq.tile_space_idx = entry.entity
+  undoAnimatorFunc(ls, entry.entity, entry.old_pos_x, entry.old_pos_y)
+  ps.x = entry.old_pos_x
+  ps.y = entry.old_pos_y
+}
+
+function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
   // get player move
   const move = getMoveFunc();
   // if there's no new move, no need to do any work
   if (move == null || ls.won) 
     return
+  // make a new history entry
   // apply move to character
   if (move.type == MOVE_TYPE.REWIND) {
+    if (ls.history.length == 0) {
+      return
+    }
+    let move_list = ls.history.pop()
+    while(move_list.length > 0) {
+      let move = move_list.pop()
+      applyHistoryEntry(ls, move, undoAnimatorFunc)
+    }
   } else if (move.type == MOVE_TYPE.PLAYER) {
+    ls.history.push([])
     movePiece(ls, ls.character, move.x, move.y, animatorFunc)
     // updateAttributes(ls)
+    let pc = ls.pieces[ls.character]
+    let sq = ls.board.getSquare(pc.x, pc.y)
+    if (pc.character && sq.goal) {
+      ls.won = true
+    }
+    if (ls.history[ls.history.length-1].length == 0) {
+      ls.history.pop()
+    }
   }
 }
 

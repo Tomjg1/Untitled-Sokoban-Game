@@ -104,6 +104,11 @@ class Game {
       const move = new Move()
       move.type = MOVE_TYPE.PLAYER
 		  switch (e.key) {
+      case "z":
+          e.preventDefault()
+          move.type = MOVE_TYPE.REWIND
+          this.move_buffer.putInput(move)
+          break
 			case "a":
 			  e.preventDefault();
         move.x = -1
@@ -431,6 +436,16 @@ class Game {
           const hasFloater = ls.pieces[sq.water_slot_idx].floats
           if (piece.floats && sq.water && !hasFloater) {
             move.inWater = true
+          }
+          moves.push(move);
+        },
+        (ls, piece_idx, new_x, new_y) => {
+          const piece = ls.pieces[piece_idx]
+          console.log(`Movin&&piece ${piece.animHandle} to (${piece.x},${piece.y})`)
+          let move = {
+            handle: piece.animHandle,
+            to: {x: new_x, z: new_y}, 
+            instant: true
           }
           moves.push(move);
         }
