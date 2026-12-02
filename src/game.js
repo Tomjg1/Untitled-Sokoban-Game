@@ -44,6 +44,22 @@ const LEVEL_DATA = [
 				up: [0, 0, -1]
 			},
 			exitPos: [10.5,6.5]
+		},
+		{
+			envFile: "L4.obj",
+			envStoneFile: "L4_Stone.obj",
+		    mapFile: "L4_Map.txt",
+			cameraPerspective: {
+				position: [5, 5.5, 6.5],
+				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+			exitPos: [9.5,1.5]
 		}
 ]
 
@@ -179,6 +195,10 @@ class Game {
 			case "3":
 			  e.preventDefault();
 			  this.startLevelTransition(2)
+			  break;
+			case "4":
+			  e.preventDefault();
+			  this.startLevelTransition(3)
 			  break;
 			default:
 			  break;
