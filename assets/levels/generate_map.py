@@ -60,7 +60,7 @@ TILE_TYPES = [
     TileType("#", "Floor"),
     TileType("~", "Wall",   floor=False, block_height=1.0),
     TileType("S", "Player", marker_color=RED,    expected=1),
-    TileType("G", "Goal",   marker_color=CYAN,   expected=1),
+    TileType("E", "Goal",   marker_color=CYAN,   expected=1),
     TileType("B", "Box",    marker_color=YELLOW),
     # Examples of new types (uncomment / copy):
     # TileType("T", "Tall",  floor=False, block_height=2.0, block_color=(0.3, 0.3, 0.8, 1.0)),

@@ -1,9 +1,24 @@
-// from https://easings.net
+// copy pasted from https://easings.net
 function easeInOutQuad(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 function easeInExpo(x)    { return x === 0 ? 0 : Math.pow(2, 10 * x - 10); }
 function easeOutCubic(x)  { return 1 - Math.pow(1 - x, 3); }
 function easeInCubic(x)   { return x * x * x; }
 function easeOutQuad(x)   { return 1 - (1 - x) * (1 - x); }
+function easeInOutSine(x) { return -(Math.cos(Math.PI * x) - 1) / 2; }
+function easeOutBounce(x) {
+	const n1 = 7.5625;
+	const d1 = 2.75;
+
+	if (x < 1 / d1) {
+		return n1 * x * x;
+	} else if (x < 2 / d1) {
+		return n1 * (x -= 1.5 / d1) * x + 0.75;
+	} else if (x < 2.5 / d1) {
+		return n1 * (x -= 2.25 / d1) * x + 0.9375;
+	} else {
+		return n1 * (x -= 2.625 / d1) * x + 0.984375;
+	}
+}
 
 function moveTowards(current, target, maxDelta) {
   if (Math.abs(target - current) <= maxDelta) return target;
@@ -32,9 +47,8 @@ class Animator {
 	  this.finished = true;
 	  this.objects = new Map();
 	  this.nextID = 1000;
+	  this.playerPos = {x: 0, z: 0};
   }
-
-  key(pos, type) { return `${pos.x},${pos.z},${type}`; }
 
   addObject(pos, sceneRef, type) {
     const handle = `ANIM{${this.nextID++}}`;
@@ -45,12 +59,21 @@ class Animator {
 		type: type,
 		startPos: vec3.fromValues(pos.x, 0, pos.z),
 		targetPos: vec3.fromValues(pos.x, 0, pos.z),
+		startRotY: 0,
+		targetRotY: 0,
+		animRotYTime: 0,
+		startRotZ: 0,
+		targetRotZ: 0,
+		animRotZTime: 0,
+		rotMatY: mat4.create(),
+		rotMatZ: mat4.create(),
 		offset: vec3.fromValues(0.5, 0, 0.5),
 		animTime: 0.0,
 		animTotalTime: 0.3,
 		animation: playerMoveAnimation
 	});
 	sceneRef.model.position = vec3.fromValues(pos.x + 0.5, 0, pos.z + 0.5);
+	if (type == 'player') { sceneRef.useCentroid = false; }
     return handle;
   }
 
@@ -60,6 +83,7 @@ class Animator {
 		}
 		this.objects.clear();
 		this.finished = true;
+		this.playerPos = {x: 0, z: 0};
 	}
 
 	getMoveAnimationData(type, inWater) {
@@ -83,9 +107,18 @@ class Animator {
 			vec3.set(obj.startPos, obj.canonicalPos.x, 0, obj.canonicalPos.z);
 			vec3.set(obj.targetPos, move.to.x, 0, move.to.z);
 			obj.canonicalPos = { x: move.to.x, z: move.to.z };
+			if (obj.type == 'player') { this.playerPos = obj.canonicalPos; }
 			obj.animData = this.getMoveAnimationData(obj.type, move.inWater)
 			obj.animTime = move.instant ? 0.001 : obj.animData.duration;
 			obj.targetPos[1] = move.inWater ? -0.8 : 0
+			if (move.isDead)
+			{
+
+				obj.targetPos[0] += 0.5;
+				obj.startRotZ = obj.targetRotZ;
+				obj.targetRotZ = 90;
+				obj.animRotZTime = move.instant ? 0.001 : 0.66;
+			}
 		}
 
 		this.finished = false;
@@ -93,27 +126,78 @@ class Animator {
 	}
 
 	update(deltaTime) {
-	  let animsInProgress = false;
+		let animsInProgress = false;
 		for (const obj of this.objects.values())
 		{
-			if (obj.animTime <= 0) continue;
-
-			obj.animTime = Math.max(obj.animTime - deltaTime, 0);
-
-			// animTime counts down, so progress is how much of the total has elapsed
-			let t = 1 - obj.animTime / obj.animData.duration;
-
-			obj.sceneRef.model.position = obj.animData.animation(obj.startPos, obj.targetPos, t)
-			vec3.add(obj.sceneRef.model.position, obj.sceneRef.model.position, obj.offset);
-
 			if (obj.animTime > 0) {
-			  animsInProgress = true;
-			} else {
-			  //vec3.copy(obj.startPos, obj.targetPos);
-			  obj.animTime = 0
+				animsInProgress = true;
+
+				obj.animTime = Math.max(obj.animTime - deltaTime, 0);
+				let t = 1 - obj.animTime / obj.animData.duration;
+
+				obj.sceneRef.model.position = obj.animData.animation(obj.startPos, obj.targetPos, t)
+				vec3.add(obj.sceneRef.model.position, obj.sceneRef.model.position, obj.offset);
 			}
+
+			if (obj.animRotYTime > 0) {
+				animsInProgress = true;
+
+				obj.animRotYTime = Math.max(obj.animRotYTime - deltaTime, 0);
+				const t = 1 - obj.animRotYTime / 0.25;
+
+				let rotY = this.lerpAngle(obj.startRotY, obj.targetRotY, easeInOutSine(t));
+				mat4.fromYRotation(obj.rotMatY, rotY * Math.PI / 180);
+			}
+
+			if (obj.animRotZTime > 0) {
+				animsInProgress = true;
+
+				obj.animRotZTime = Math.max(obj.animRotZTime - deltaTime, 0);
+				const t = 1 - obj.animRotZTime / 0.66;
+
+				let rotZ = this.lerpAngle(obj.startRotZ, obj.targetRotZ, easeOutBounce(t));
+				mat4.fromZRotation(obj.rotMatZ, rotZ * Math.PI / 180);
+			}
+			mat4.multiply(obj.sceneRef.model.rotation, obj.rotMatY, obj.rotMatZ);
 		}
+		this.turnGoblins(this.playerPos);
 
 	  this.finished = !animsInProgress;
+	}
+
+	wrap360(angle) { return ((angle % 360) + 360) % 360; }
+
+	shortestTurn(start, end) {
+	  let diff = this.wrap360(end - start); // 0 up to 360
+	  if (diff >= 180) diff -= 360;         // going the other way is shorter
+	  return diff;                          // -180 up to 180
+	}
+
+	lerpAngle(start, end, t) {
+	  const turn = this.shortestTurn(start, end);
+	  return this.wrap360(start + turn * t);
+	}
+
+	turnGoblins(p) {
+		for (const obj of this.objects.values()) 
+		{
+			if (obj.type != 'goblin') continue;
+
+			let x = obj.canonicalPos.x;
+			let z = obj.canonicalPos.z;
+			
+			let newRotY = obj.targetRotY;
+			
+			if ((x == p.x) && (p.z > z)) { newRotY = 0; }
+			if ((x == p.x) && (p.z < z)) { newRotY = 180; }
+			if ((z == p.z) && (p.x > x)) { newRotY = 90; }
+			if ((z == p.z) && (p.x < x)) { newRotY = 270; }
+
+			if (newRotY == obj.targetRotY) { continue; }
+
+			obj.startRotY = obj.targetRotY;
+			obj.targetRotY = newRotY;
+			obj.animRotYTime = 0.25;
+		}
 	}
 }

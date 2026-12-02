@@ -64,6 +64,7 @@ function makeExitPoint() {
 function makeGoblin() {
   let ent = new PieceEntity()
   ent.pushable = true
+  ent.graphic = "goblin"
   return ent
 }
 
@@ -99,6 +100,14 @@ class LevelState {
             break
           case MAP_TOK.WALL:
             square = makeWall()
+            break
+          case MAP_TOK.GOBLIN:
+            square = makeFloor()
+            let gobby = makeGoblin()
+            gobby.x = j
+            gobby.y = i
+            piece = this.pieces.push(gobby) - 1
+            square.slot = piece
             break
           case MAP_TOK.SPAWN:
             square = makeFloor()

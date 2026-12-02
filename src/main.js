@@ -429,10 +429,10 @@ function drawScene(gl, deltaTime, state, viewMatrix, projectionMatrix) {
       let negCentroid = vec3.fromValues(0.0, 0.0, 0.0);
       vec3.negate(negCentroid, object.centroid);
       mat4.translate(modelMatrix, modelMatrix, object.model.position);
-      mat4.translate(modelMatrix, modelMatrix, object.centroid);
+	  if (object.useCentroid) { mat4.translate(modelMatrix, modelMatrix, object.centroid); }
       mat4.mul(modelMatrix, modelMatrix, object.model.rotation);
       mat4.scale(modelMatrix, modelMatrix, object.model.scale);
-      mat4.translate(modelMatrix, modelMatrix, negCentroid);
+      if (object.useCentroid) { mat4.translate(modelMatrix, modelMatrix, negCentroid) };
 
       if (object.parent) {
         let parent = getObject(state, object.parent);
@@ -533,10 +533,10 @@ function shadowPass(gl, deltaTime, state, viewMatrix, projectionMatrix) {
       let negCentroid = vec3.fromValues(0.0, 0.0, 0.0);
       vec3.negate(negCentroid, object.centroid);
       mat4.translate(modelMatrix, modelMatrix, object.model.position);
-      mat4.translate(modelMatrix, modelMatrix, object.centroid);
+	  if (object.useCentroid) { mat4.translate(modelMatrix, modelMatrix, object.centroid); }
       mat4.mul(modelMatrix, modelMatrix, object.model.rotation);
       mat4.scale(modelMatrix, modelMatrix, object.model.scale);
-      mat4.translate(modelMatrix, modelMatrix, negCentroid);
+      if (object.useCentroid) { mat4.translate(modelMatrix, modelMatrix, negCentroid) };
 
       if (object.parent) {
         let parent = getObject(state, object.parent);
