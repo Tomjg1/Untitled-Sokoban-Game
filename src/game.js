@@ -52,13 +52,15 @@ class Game {
 		  ["player", "Player.obj"],
 		]);
 
+		const objMaterials = new Map([
+		  ["box", { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png"}}],
+		  ["player", { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {}}],
+		]);
+
 		var sceneObject = await spawnObject({
 		  name: `Object`, type: "mesh", fileName: objNames.get(type),
-		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
-			  //name: "Universal_A_Alb.png",
-			},
-		  },
-			position: vec3.fromValues(4.5, 0, 4.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		  material: objMaterials.get(type),
+		  position: vec3.fromValues(4.5, 0, 4.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
 		return this.state.animator.addObject(position, sceneObject, type);
