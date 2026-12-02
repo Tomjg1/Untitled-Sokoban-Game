@@ -155,6 +155,10 @@ class Game {
 				  this.state.camera.up = vec3.clone(LEVEL_DATA[this.state.currentLevel].cameraPerspective.up);
 			  }
 			  break;
+			case "r":
+			  e.preventDefault();
+			  this.startLevelTransition(this.state.currentLevel)
+			  break;
 			case "0":
 			  e.preventDefault();
 			  this.state.showFramebuffers = !this.state.showFramebuffers;
