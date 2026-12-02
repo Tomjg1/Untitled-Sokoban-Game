@@ -17,8 +17,7 @@ const LEVEL_DATA = [
 		},
 		{
 			envFile: "L2.obj",
-      mapFile: "Level_0_Map.txt",
-			envStoneFile: "L1_stone.obj",
+		    mapFile: "Level_0_Map.txt",
 			cameraPerspective: {
 				position: [8, 5.5, 6.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
@@ -30,6 +29,21 @@ const LEVEL_DATA = [
 				up: [0, 0, -1]
 			},
 			exitPos: [14.5,2.5]
+		},
+		{
+			envStoneFile: "L3_Stone.obj",
+		    mapFile: "Level_2_Map.txt",
+			cameraPerspective: {
+				position: [8, 5.5, 6.5],
+				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+			exitPos: [10.5,6.5]
 		}
 ]
 
@@ -50,10 +64,12 @@ class Game {
 		const objNames = new Map([
 		  ["box", "Box.obj"],
 		  ["player", "Player.obj"],
+		  ["goblin", "Goblin.obj"],
 		]);
 
 		const objMaterials = new Map([
 		  ["box", { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png"}}],
+		  ["goblin", { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png"}}],
 		  ["player", { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {}}],
 		]);
 
@@ -151,6 +167,10 @@ class Game {
 			  e.preventDefault();
 			  this.startLevelTransition(1)
 			  break;
+			case "3":
+			  e.preventDefault();
+			  this.startLevelTransition(2)
+			  break;
 			default:
 			  break;
 		  }
@@ -165,15 +185,22 @@ class Game {
   async loadLevel(index) {
 	  	this.state.animator.clearObjects(state);
 	  	removeObject(this.state, 'Env_Main');
-		var envMain = await spawnObject({name: `Env_Main`, type: "mesh", fileName: LEVEL_DATA[index].envFile,
-		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png", }, },
-		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
-		}, this.state);
+	  	removeObject(this.state, 'Env_Stone');
 
-		var envStone = await spawnObject({name: `Env_Stone`, type: "mesh", fileName: LEVEL_DATA[index].envStoneFile,
-		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb.png", }, normalTexture: { name: "Stone_Nrm.png", }},
-		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
-		}, this.state);
+	    if (LEVEL_DATA[index].envFile)
+		{
+			await spawnObject({name: `Env_Main`, type: "mesh", fileName: LEVEL_DATA[index].envFile,
+			  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Universal_A_Alb.png", }, },
+			  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
+			}, this.state);
+		}
+	    if (LEVEL_DATA[index].envStoneFile)
+		{
+			await spawnObject({name: `Env_Stone`, type: "mesh", fileName: LEVEL_DATA[index].envStoneFile,
+				  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: { name: "Stone_Alb.png", }, normalTexture: { name: "Stone_Nrm.png", }},
+				  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
+			}, this.state);
+		}
 
 		this.state.camera.position = LEVEL_DATA[index].cameraPerspective.position;
 		this.state.camera.direction = LEVEL_DATA[index].cameraPerspective.direction;

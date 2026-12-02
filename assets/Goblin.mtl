@@ -1,7 +1,7 @@
 # Blender 5.2.3 LTS MTL File: 'L1.blend'
 # www.blender.org
 
-newmtl MI_Universal_01.002
+newmtl Universal
 Ns 0.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
