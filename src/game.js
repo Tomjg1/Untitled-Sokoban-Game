@@ -187,14 +187,14 @@ class Game {
     this.gameMap = map
     this.level_state = new LevelState(this.gameMap)
 
-	const pending = [];
-	loadObjects(this.level_state, (p) => {
-	  pending.push(
-		this.createAnimatedObject({ x: p.x, z: p.y }, p.graphic)
-		  .then(handle => { p.animHandle = handle; })
-	  );
-	});
-	await Promise.all(pending);
+    const pending = [];
+    loadObjects(this.level_state, (p) => {
+      pending.push(
+      this.createAnimatedObject({ x: p.x, z: p.y }, p.graphic)
+        .then(handle => { p.animHandle = handle; })
+      );
+    });
+    await Promise.all(pending);
 
   }
 
@@ -418,15 +418,16 @@ class Game {
         ()=>{ return this.move_buffer.getInput() },
         (ls, piece_idx, new_x, new_y) => {
           const piece = ls.pieces[piece_idx]
-		  console.log(`Moving piece ${piece.animHandle} to (${piece.x},${piece.y})`)
+          console.log(`Movin&&piece ${piece.animHandle} to (${piece.x},${piece.y})`)
           let move = {
-			handle: piece.animHandle,
+            handle: piece.animHandle,
             to: {x: new_x, z: new_y}, 
-			instant: false
+            instant: false
           }
           // check to see if we need to drop it in the water if it can float
           const sq = ls.board.getSquare(new_x, new_y)
-          if (piece.floats && sq.water && !sq.walkable) {
+          const hasFloater = ls.pieces[sq.water_slot_idx].floats
+          if (piece.floats && sq.water && !hasFloater) {
             move.inWater = true
           }
           moves.push(move);
