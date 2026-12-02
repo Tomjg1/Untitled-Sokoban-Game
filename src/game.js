@@ -455,7 +455,8 @@ class Game {
           let move = {
 			handle: piece.animHandle,
             to: {x: new_x, z: new_y}, 
-			instant: false
+			instant: false,
+			isDead: false
           }
           // check to see if we need to drop it in the water if it can float
           const sq = ls.board.getSquare(new_x, new_y)
