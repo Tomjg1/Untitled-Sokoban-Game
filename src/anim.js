@@ -43,11 +43,16 @@ function playerMoveAnimation(a, b, t) {
 }
 
 class Animator {
-  constructor() {
+  constructor(gateSceneRef) {
 	  this.finished = true;
 	  this.objects = new Map();
 	  this.nextID = 1000;
 	  this.playerPos = {x: 0, z: 0};
+	  this.showGate = false;
+	  this.gateStartY = 0.0;
+	  this.gateTargetY = 0.0;
+	  this.gateT = 0.0;
+	  this.gateSceneRef = gateSceneRef;
   }
 
   addObject(pos, sceneRef, type) {
@@ -115,7 +120,7 @@ class Animator {
 			obj.targetPos[1] = move.inWater ? -0.8 : 0
 			if (move.isDead)
 			{
-				obj.targetPos[0] += 0.5;
+				if (obj.type == 'player') obj.targetPos[0] += 0.5;
 				obj.startRotZ = obj.targetRotZ;
 				obj.targetRotZ = 90;
 				obj.animRotZTime = move.instant ? 0.001 : 0.66;
@@ -171,6 +176,16 @@ class Animator {
 		}
 		this.turnGoblins(this.playerPos);
 
+		if (this.gateT > 0) {
+			this.gateT = Math.max(this.gateT - deltaTime, 0);
+			const t = 1 - this.gateT / 0.5;
+
+			let gateY = lerp(this.gateStartY, this.gateTargetY, t)
+			this.gateSceneRef.model.position[1] = gateY;
+
+			animsInProgress = true;
+		}
+
 	  this.finished = !animsInProgress;
 	}
 
@@ -185,6 +200,16 @@ class Animator {
 	lerpAngle(start, end, t) {
 	  const turn = this.shortestTurn(start, end);
 	  return this.wrap360(start + turn * t);
+	}
+
+	setGateState(open) {
+	  if (!this.showGate || open === this.gateOpen) return;
+
+	  this.gateOpen = open;
+	  this.gateStartY = this.gateSceneRef.model.position[1];
+	  this.gateTargetY = open ? -2.0 : 0;  // 0 = closed height
+	  this.gateT = open ? 0.5 : 0.001;
+	  this.finished = false;
 	}
 
 	turnGoblins(p) {

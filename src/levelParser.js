@@ -7,6 +7,7 @@ const MAP_TOK = Object.freeze({
   BOX    : 'B',
   EXIT   : 'E',
   GOBLIN : 'G',
+  GATE   : 'M',
 })
 
 class LevelMap {
@@ -88,6 +89,7 @@ function levelParser_start(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
+      case 'M': // gate 
         error = levelParser_map(ps)
         break parseLoop
       // breaks
@@ -152,6 +154,7 @@ function levelParser_map(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
+      case 'M': // gate 
         ps.map.yLen++
         error = levelParser_row(ps);
         if (!ps.firstRow && ps.rowLen != ps.map.xLen) {
@@ -205,6 +208,7 @@ function levelParser_row(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
+      case 'M': // gate 
         if (!ps.firstRow) {
           if (ps.map.xLen < ps.rowLen) {
             error = new ParseError(
@@ -272,6 +276,7 @@ function levelParser_row_end(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
+      case 'M': // gate 
         error = new ParseError(
           ps.ln,
           ps.rn,
@@ -298,6 +303,7 @@ function levelParser_end(ps) {
       case 'B': // box
       case 'G': // goblin
       case 'E': // exit
+      case 'M': // gate 
         error = new ParseError(
           ps.ln,
           ps.rn,

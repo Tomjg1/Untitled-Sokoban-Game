@@ -66,6 +66,13 @@ function makeExitPoint() {
   return ent
 }
 
+function makeGate() {
+  let ent = new BoardEntity()
+  ent.blocked = true
+  ent.graphic = "gate"
+  return ent
+}
+
 function makeGoblin() {
   let ent = new PieceEntity()
   ent.pushable = true
@@ -86,12 +93,17 @@ class LevelState {
   nil_piece = 0
   character = -1
   exit_pos
+  gate_pos
+  has_gate = false
+  goblins_dead = false
+  gate = -1
 
   constructor(map) {
     this.board = new LevelMap()
     this.map = map
     this.board.xLen = map.xLen
     this.board.yLen = map.yLen
+	this.has_gate = false
     let square = null
     let piece
     this.pieces.push(new PieceEntity()) // nil value
@@ -143,6 +155,16 @@ class LevelState {
             square = makeExitPoint()
 			this.exit_pos = {x: j, y: i}
             hasExit = true
+            break
+          case MAP_TOK.GATE:
+            square = makeGate()
+			this.gate_pos = {x: j, y: i}
+			this.has_gate = true 
+            if (this.gate != -1) {
+              console.log("SHIT?")
+              return
+            }
+            this.gate = square
             break
         }
         this.board.buf[pos] = square
@@ -298,6 +320,25 @@ function moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc) {
   updatePieceLocation(ls, piece_idx, new_x, new_y, animatorFunc, true)
 }
 
+function drownPiece(ls, piece_idx, new_x, new_y, animatorFunc) {
+  const ps = ls.pieces[piece_idx]
+
+  // record it so rewind can bring the piece back
+  const entry = new HistoryEntry()
+  entry.entity = piece_idx
+  entry.killed = true
+  entry.old_pos_x = ps.x
+  entry.old_pos_y = ps.y
+  ls.history[ls.history.length-1].push(entry)
+
+  // remove it from the board, and don't put it in the water slot
+  ls.board.getSquare(ps.x, ps.y).tile_space_idx = ls.nil_piece
+  ps.dead = true
+  animatorFunc(ls, piece_idx, new_x, new_y)
+  ps.x = new_x
+  ps.y = new_y
+}
+
 function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
   let ch = ls.pieces[piece_idx]
   const new_x = ch.x + x_diff
@@ -314,7 +355,13 @@ function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
   if (new_tile.water) {
     if (!ch.character) {
       if (new_tile.water_slot_idx == ls.nil_piece) { 
-        moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc)
+		if (ch.floats) {
+			moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc)
+		}
+		else {
+			drownPiece(ls, piece_idx, new_x, new_y, animatorFunc)
+		}
+
         return true
       }
     } 
@@ -387,6 +434,21 @@ function applyHistoryEntry(ls, entry, undoAnimatorFunc) {
   ps.y = entry.old_pos_y
 }
 
+function goblinsRemaining(ls) {
+  return ls.pieces.filter(p => p.enemy && !p.dead).length
+}
+
+function allGoblinsDead(ls) {
+  return goblinsRemaining(ls) === 0
+}
+
+function updateGateState(ls) {
+  if (!ls.has_gate) return   // level has no door
+
+  ls.goblins_dead = allGoblinsDead(ls)
+  ls.gate.blocked = !ls.goblins_dead
+}
+
 function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
   // get player move
   const move = getMoveFunc();
@@ -418,6 +480,8 @@ function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
       ls.history.pop()
     }
   }
+
+  updateGateState(ls);
 }
 
 function hasWon(ls) {

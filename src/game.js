@@ -141,7 +141,7 @@ class Game {
 		var sceneObject = await spawnObject({
 		  name: `Object`, type: "mesh", fileName: objNames.get(type),
 		  material: objMaterials.get(type),
-		  position: vec3.fromValues(4.5, 0, 4.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		  position: vec3.fromValues(0, 0, 0), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, this.state);
 
 		return this.state.animator.addObject(position, sceneObject, type);
@@ -298,6 +298,11 @@ class Game {
     this.level_state = new LevelState(this.gameMap)
 
 	this.state.goalObject.model.position = vec3.fromValues(this.level_state.exit_pos.x + 0.5, 0, this.level_state.exit_pos.y + 0.5);
+	this.state.animator.showGate = this.level_state.has_gate;
+	if (this.level_state.has_gate)
+  	{
+		this.state.gateObject.model.position = vec3.fromValues(this.level_state.gate_pos.x , 0, this.level_state.gate_pos.y);
+  	}
 
     const pending = [];
     loadObjects(this.level_state, (p) => {
@@ -372,7 +377,6 @@ class Game {
 
     this.state.showFramebuffers = false;
     
-    this.state.animator = new Animator();
 
     this.state.goalObject = await addMesh({name: `Goal`, type: "mesh", fileName: "Goal.obj",
 		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
@@ -389,7 +393,8 @@ class Game {
 		  },
 			position: vec3.fromValues(16.5, 0, 3.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, null, null, false);
-	this.state.showGate = false;
+
+    this.state.animator = new Animator(this.state.gateObject);
 
     // // this just prevents the context menu from popping up when you right click
     // document.addEventListener("contextmenu", (e) => {
@@ -570,6 +575,7 @@ class Game {
         }
       )
       this.state.animator.performMoves(moves)
+	  this.state.animator.setGateState(this.level_state.goblins_dead)
       this.updateCamera();
       this.animateFog(deltaTime);
     }

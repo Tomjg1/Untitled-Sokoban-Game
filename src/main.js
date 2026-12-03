@@ -276,7 +276,7 @@ function startRendering(gl, state) {
 	drawWater(gl, deltaTime, state);
 
 	drawGoal(gl, state, state.goalObject, vec3.fromValues(1.0, 0.78, 0.2));
-	if (state.showGate) { drawGoal(gl, state, state.gateObject, vec3.fromValues(0.0, 1.0, 0.0)); }
+	if (state.animator.showGate) { drawGoal(gl, state, state.gateObject, vec3.fromValues(0.0, 1.0, 0.0)); }
 
 	if (state.showFramebuffers) { drawScreenQuads(gl, deltaTime, state); }
     game.onUpdate(deltaTime); //constantly call our game loop
