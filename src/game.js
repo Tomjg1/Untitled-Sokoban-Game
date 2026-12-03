@@ -480,7 +480,8 @@ class Game {
           let move = {
             handle: piece.animHandle,
             to: {x: new_x, z: new_y}, 
-            instant: true
+            instant: true,
+            isDead : false,
           }
           moves.push(move);
         }

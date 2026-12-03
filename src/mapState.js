@@ -362,6 +362,9 @@ class HistoryEntry {
 function applyHistoryEntry(ls, entry, undoAnimatorFunc) {
   let ps = ls.pieces[entry.entity]
   let sq = ls.board.getSquare(ps.x, ps.y)
+  if (entry.killed) {
+    ps.dead = false
+  }
   if (entry.in_water) {
     sq.water_slot_idx = ls.nil_piece
   } else {
@@ -394,14 +397,12 @@ function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
   } else if (move.type == MOVE_TYPE.PLAYER) {
     ls.history.push([])
     let pc = ls.pieces[ls.character]
-    if (pc.dead) {
-      return false
-    }
-    movePiece(ls, ls.character, move.x, move.y, animatorFunc)
-    // updateAttributes(ls)
-    let sq = ls.board.getSquare(pc.x, pc.y)
-    if (pc.character && sq.goal) {
-      ls.won = true
+    if (!pc.dead) {
+      movePiece(ls, ls.character, move.x, move.y, animatorFunc)
+      let sq = ls.board.getSquare(pc.x, pc.y)
+      if (pc.character && sq.goal) {
+        ls.won = true
+      }
     }
     if (ls.history[ls.history.length-1].length == 0) {
       ls.history.pop()
