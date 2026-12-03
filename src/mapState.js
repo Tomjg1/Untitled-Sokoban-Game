@@ -14,6 +14,10 @@ class PieceEntity {
   floats = false
   pushable = false
   character = false
+  enemy = false
+  killable = false
+
+
   dead = false
   x = 0
   y = 0
@@ -42,6 +46,7 @@ function makeWall() {
 function makeCharacter() {
   let ent = new PieceEntity()
   ent.character = true
+  ent.killable = true
   ent.graphic = "player"
   return ent
 }
@@ -64,6 +69,8 @@ function makeExitPoint() {
 function makeGoblin() {
   let ent = new PieceEntity()
   ent.pushable = true
+  ent.enemy = true
+  ent.killable = true
   ent.graphic = "goblin"
   return ent
 }
@@ -107,7 +114,7 @@ class LevelState {
             gobby.x = j
             gobby.y = i
             piece = this.pieces.push(gobby) - 1
-            square.slot = piece
+            square.tile_space_idx = piece
             break
           case MAP_TOK.SPAWN:
             square = makeFloor()
@@ -197,33 +204,96 @@ function loadObjects(ls, loadObject) {
   }
 }
 
-function updatePieceLocation(ls, piece_idx, x_pos, y_pos, intoWater = false) {
+function checkDeath(ls, piece_idx, other_idx) {
+  let has_died = false
+  const ps = ls.pieces[piece_idx]
+  const ot = ls.pieces[other_idx]
+  if (ps.dead || ot.dead) {
+    return false
+  }
+  if (ps.killable && ot.enemy) { // the dead can't kill
+    has_died = true
+  }
+  return has_died
+}
+
+class DeathList {
+  moved_p = false
+  other_ps = []
+}
+
+// returns a list of tile positions with a dead enemy
+function checkDeathAround(ls, piece_idx, pos_x, pos_y) {
+  const ps = ls.pieces[piece_idx]
+  deaths = new DeathList()
+  checkTile = (n_x, n_y) => {
+    if (n_y < 0 || n_y >= ls.board.yLen || n_x < 0 || n_x >= ls.board.xLen)
+      return
+    if (ps.x == n_x && ps.y == n_y)
+      return
+    const ot = ls.board.getSquare(n_x, n_y).tile_space_idx
+    if (checkDeath(ls, piece_idx, ot))
+      deaths.moved_p = true
+    if (checkDeath(ls, ot, piece_idx))
+      deaths.other_ps.push(ot)
+  }
+  let x = pos_x
+  let y = pos_y
+  checkTile(x-1,y)
+  checkTile(x+1,y)
+  checkTile(x,y-1)
+  checkTile(x,y+1)
+  return deaths
+}
+
+function updatePieceLocation(ls, piece_idx, x_pos, y_pos, animatorFunc, intoWater = false) {
   let ps = ls.pieces[piece_idx]
+  let move_list = ls.history[ls.history.length-1]
+
   const old_tile = ls.board.getSquare(ps.x, ps.y)
   const new_tile = ls.board.getSquare(x_pos, y_pos)
-  if (intoWater) {
+  // handle enemys
+  const deaths = checkDeathAround(ls, piece_idx, x_pos, y_pos)
+  if (deaths.moved_p) { 
+    ps.dead = true
+  }
+  for (let i=0; i<deaths.other_ps.length; i++) {
+    let ot = ls.pieces[deaths.other_ps[i]]
+    ot.dead = true
+    let ot_sq = ls.board.getSquare(ot.x, ot.y)
+    ot_sq.tile_space_idx = ls.nil_piece
+    animatorFunc(ls, deaths.other_ps[i], ot.x, ot.y)
+    let ot_entry = new HistoryEntry()
+    ot_entry.entity = deaths.other_ps[i]
+    ot_entry.killed = true
+    ot_entry.old_pos_x = ot.x
+    ot_entry.old_pos_y = ot.y
+    move_list.push(ot_entry)
+  }
+  animatorFunc(ls, piece_idx, x_pos, y_pos)
+  if (ps.dead) { // if it's dead don't add it to the tile
+  } else if (intoWater) {
     new_tile.water_slot_idx = piece_idx
   } else {
     new_tile.tile_space_idx = piece_idx
   }
 
-  let move_list = ls.history[ls.history.length-1]
   let entry = new HistoryEntry()
   entry.entity = piece_idx
   entry.in_water = intoWater
+  entry.killed = deaths.moved_p
   entry.old_pos_x = ps.x
   entry.old_pos_y = ps.y
   move_list.push(entry)
 
+
   old_tile.tile_space_idx = ls.nil_piece
   ps.x = x_pos
   ps.y = y_pos
-
 }
 
 function moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc) {
-  animatorFunc(ls, piece_idx, new_x, new_y)
-  updatePieceLocation(ls, piece_idx, new_x, new_y, true)
+  updatePieceLocation(ls, piece_idx, new_x, new_y, animatorFunc, true)
 }
 
 function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
@@ -235,9 +305,6 @@ function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
   const new_tile = ls.board.getSquare(new_x, new_y)
   if (!ch.character && !ch.pushable)
     return false
-  if (ch.dead) {
-    return false
-  }
   // can't go through walls
   if (new_tile.blocked) {
     return false
@@ -265,8 +332,7 @@ function movePiece(ls, piece_idx, x_diff, y_diff, animatorFunc) {
   if (!movable) {
     return false
   }
-  animatorFunc(ls, piece_idx, new_x, new_y)
-  updatePieceLocation(ls, piece_idx, new_x, new_y)
+  updatePieceLocation(ls, piece_idx, new_x, new_y, animatorFunc)
   return true
 }
 
@@ -295,7 +361,8 @@ class Move {
 
 class HistoryEntry {
   entity
-  in_water
+  in_water = false
+  killed = false
   old_pos_x
   old_pos_y
 }
@@ -303,6 +370,9 @@ class HistoryEntry {
 function applyHistoryEntry(ls, entry, undoAnimatorFunc) {
   let ps = ls.pieces[entry.entity]
   let sq = ls.board.getSquare(ps.x, ps.y)
+  if (entry.killed) {
+    ps.dead = false
+  }
   if (entry.in_water) {
     sq.water_slot_idx = ls.nil_piece
   } else {
@@ -334,12 +404,13 @@ function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
     }
   } else if (move.type == MOVE_TYPE.PLAYER) {
     ls.history.push([])
-    movePiece(ls, ls.character, move.x, move.y, animatorFunc)
-    // updateAttributes(ls)
     let pc = ls.pieces[ls.character]
-    let sq = ls.board.getSquare(pc.x, pc.y)
-    if (pc.character && sq.goal) {
-      ls.won = true
+    if (!pc.dead) {
+      movePiece(ls, ls.character, move.x, move.y, animatorFunc)
+      let sq = ls.board.getSquare(pc.x, pc.y)
+      if (pc.character && sq.goal) {
+        ls.won = true
+      }
     }
     if (ls.history[ls.history.length-1].length == 0) {
       ls.history.pop()
