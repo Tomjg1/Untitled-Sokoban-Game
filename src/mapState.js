@@ -248,6 +248,8 @@ function checkDeathAround(ls, piece_idx, pos_x, pos_y) {
 
 function updatePieceLocation(ls, piece_idx, x_pos, y_pos, animatorFunc, intoWater = false) {
   let ps = ls.pieces[piece_idx]
+  let move_list = ls.history[ls.history.length-1]
+
   const old_tile = ls.board.getSquare(ps.x, ps.y)
   const new_tile = ls.board.getSquare(x_pos, y_pos)
   // handle enemys
@@ -258,17 +260,24 @@ function updatePieceLocation(ls, piece_idx, x_pos, y_pos, animatorFunc, intoWate
   for (let i=0; i<deaths.other_ps.length; i++) {
     let ot = ls.pieces[deaths.other_ps[i]]
     ot.dead = true
-
+    let ot_sq = ls.board.getSquare(ot.x, ot.y)
+    ot_sq.tile_space_idx = ls.nil_piece
     animatorFunc(ls, deaths.other_ps[i], ot.x, ot.y)
+    let ot_entry = new HistoryEntry()
+    ot_entry.entity = deaths.other_ps[i]
+    ot_entry.killed = true
+    ot_entry.old_pos_x = ot.x
+    ot_entry.old_pos_y = ot.y
+    move_list.push(ot_entry)
   }
   animatorFunc(ls, piece_idx, x_pos, y_pos)
-  if (intoWater) {
+  if (ps.dead) { // if it's dead don't add it to the tile
+  } else if (intoWater) {
     new_tile.water_slot_idx = piece_idx
   } else {
     new_tile.tile_space_idx = piece_idx
   }
 
-  let move_list = ls.history[ls.history.length-1]
   let entry = new HistoryEntry()
   entry.entity = piece_idx
   entry.in_water = intoWater
@@ -281,7 +290,6 @@ function updatePieceLocation(ls, piece_idx, x_pos, y_pos, animatorFunc, intoWate
   old_tile.tile_space_idx = ls.nil_piece
   ps.x = x_pos
   ps.y = y_pos
-
 }
 
 function moveIntoWater(ls, piece_idx, new_x, new_y, animatorFunc) {
