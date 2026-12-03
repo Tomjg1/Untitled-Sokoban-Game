@@ -113,12 +113,17 @@ class Animator {
 			obj.targetPos[1] = move.inWater ? -0.8 : 0
 			if (move.isDead)
 			{
-
 				obj.targetPos[0] += 0.5;
 				obj.startRotZ = obj.targetRotZ;
 				obj.targetRotZ = 90;
 				obj.animRotZTime = move.instant ? 0.001 : 0.66;
 			}
+      else
+      {
+        obj.startRotZ = obj.targetRotZ;
+        obj.targetRotZ = 0;
+        obj.animRotZTime = move.instant ? 0.001 : 0.66;
+      }
 		}
 
 		this.finished = false;
