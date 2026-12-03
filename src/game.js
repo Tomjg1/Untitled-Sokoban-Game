@@ -87,6 +87,29 @@ const LEVEL_DATA = [
 				up: [0, 0, -1]
 			},
 		},
+		{
+			envFile: "Win.obj",
+			envStoneFile: "Win_stone.obj",
+		    mapFile: "Win_Map.txt",
+			cameraPerspective: {
+				position: [
+    1.5,
+    3.5,
+    6.0
+],
+				direction: [
+    0,
+    -0.7446430286447427,
+    -0.6674628418436205
+],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+		},
 ]
 
 class Game {
