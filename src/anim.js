@@ -70,10 +70,12 @@ class Animator {
 		offset: vec3.fromValues(0.5, 0, 0.5),
 		animTime: 0.0,
 		animTotalTime: 0.3,
+		dead: false,
 		animation: playerMoveAnimation
 	});
 	sceneRef.model.position = vec3.fromValues(pos.x + 0.5, 0, pos.z + 0.5);
 	if (type == 'player') { sceneRef.useCentroid = false; }
+	if (type == 'goblin') { sceneRef.useCentroid = false; }
     return handle;
   }
 
@@ -117,12 +119,14 @@ class Animator {
 				obj.startRotZ = obj.targetRotZ;
 				obj.targetRotZ = 90;
 				obj.animRotZTime = move.instant ? 0.001 : 0.66;
+				obj.dead = true;
 			}
 		  else
 		  {
 			obj.startRotZ = obj.targetRotZ;
 			obj.targetRotZ = 0;
 			obj.animRotZTime = 0.001;
+			obj.dead = false;
 		  }
 		}
 
@@ -186,7 +190,7 @@ class Animator {
 	turnGoblins(p) {
 		for (const obj of this.objects.values()) 
 		{
-			if (obj.type != 'goblin') continue;
+			if (obj.type != 'goblin' || obj.dead) continue;
 
 			let x = obj.canonicalPos.x;
 			let z = obj.canonicalPos.z;
