@@ -236,23 +236,23 @@ class Game {
 			  break;
 			case "1":
 			  e.preventDefault();
-			  this.startLevelTransition(0)
+			  // this.startLevelTransition(0)
 			  break;
 			case "2":
 			  e.preventDefault();
-			  this.startLevelTransition(1)
+			//this.startLevelTransition(1)
 			  break;
 			case "3":
 			  e.preventDefault();
-			  this.startLevelTransition(2)
+			  //this.startLevelTransition(2)
 			  break;
 			case "4":
 			  e.preventDefault();
-			  this.startLevelTransition(3)
+			  //this.startLevelTransition(3)
 			  break;
 			case "5":
 			  e.preventDefault();
-			  this.startLevelTransition(4)
+			  //this.startLevelTransition(4)
 			  break;
 			default:
 			  break;
