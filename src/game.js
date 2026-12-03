@@ -460,14 +460,17 @@ class Game {
           let move = {
             handle: piece.animHandle,
             to: {x: new_x, z: new_y}, 
-			instant: false,
-			isDead: false
+            instant: false,
+            isDead: false
           }
           // check to see if we need to drop it in the water if it can float
           const sq = ls.board.getSquare(new_x, new_y)
           const hasFloater = ls.pieces[sq.water_slot_idx].floats
           if (piece.floats && sq.water && !hasFloater) {
             move.inWater = true
+          }
+          if (piece.dead) {
+            move.isDead = true
           }
           moves.push(move);
         },
