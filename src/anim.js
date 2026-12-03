@@ -118,12 +118,12 @@ class Animator {
 				obj.targetRotZ = 90;
 				obj.animRotZTime = move.instant ? 0.001 : 0.66;
 			}
-      else
-      {
-        obj.startRotZ = obj.targetRotZ;
-        obj.targetRotZ = 0;
-        obj.animRotZTime = move.instant ? 0.001 : 0.66;
-      }
+		  else
+		  {
+			obj.startRotZ = obj.targetRotZ;
+			obj.targetRotZ = 0;
+			obj.animRotZTime = 0.001;
+		  }
 		}
 
 		this.finished = false;
