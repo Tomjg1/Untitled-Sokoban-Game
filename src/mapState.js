@@ -85,6 +85,7 @@ class LevelState {
   // quickly get the characters location since there should only be one
   nil_piece = 0
   character = -1
+  exit_pos
 
   constructor(map) {
     this.board = new LevelMap()
@@ -140,6 +141,7 @@ class LevelState {
             break
           case MAP_TOK.EXIT:
             square = makeExitPoint()
+			this.exit_pos = {x: j, y: i}
             hasExit = true
             break
         }

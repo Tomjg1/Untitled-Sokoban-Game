@@ -12,7 +12,6 @@ const LEVEL_DATA = [
 				direction: [0, -1, 0],
 				up: [0, 0, -1]
 			},
-			exitPos: [14.5,2.5]
 		},
 		{
 			envFile: "L2.obj",
@@ -28,7 +27,6 @@ const LEVEL_DATA = [
 				direction: [0, -1, 0],
 				up: [0, 0, -1]
 			},
-			exitPos: [16.5,3.5]
 		},
 		{
 			envStoneFile: "L3_Stone.obj",
@@ -43,15 +41,22 @@ const LEVEL_DATA = [
 				direction: [0, -1, 0],
 				up: [0, 0, -1]
 			},
-			exitPos: [10.5,6.5]
 		},
 		{
 			envFile: "L4.obj",
 			envStoneFile: "L4_Stone.obj",
 		    mapFile: "L4_Map.txt",
 			cameraPerspective: {
-				position: [5, 5.5, 6.5],
-				direction: [0, -0.8414708971977234, -0.5403023362159729],
+				position: [
+    7.250000033527613,
+    4.549999985843897,
+    6.850000005215406
+],
+				direction: [
+    0,
+    -0.8414708971977234,
+    -0.5403023362159729
+],
 				up: [0, 1, 0]
 			},
 			cameraOrthographic: {
@@ -59,8 +64,29 @@ const LEVEL_DATA = [
 				direction: [0, -1, 0],
 				up: [0, 0, -1]
 			},
-			exitPos: [9.5,1.5]
-		}
+		},
+		{
+			mapFile: "L5_Map.txt",
+			envStoneFile: "L5_stone.obj",
+			cameraPerspective: {
+				position: [
+    7.4475975297391415,
+    6.6941123604774475,
+    13.306341979652643
+],
+				direction: [
+    0,
+    -0.8414708971977234,
+    -0.5403023362159729
+],
+				up: [0, 1, 0]
+			},
+			cameraOrthographic: {
+				position: [8, 10, 6],
+				direction: [0, -1, 0],
+				up: [0, 0, -1]
+			},
+		},
 ]
 
 class Game {
@@ -200,6 +226,10 @@ class Game {
 			  e.preventDefault();
 			  this.startLevelTransition(3)
 			  break;
+			case "5":
+			  e.preventDefault();
+			  this.startLevelTransition(4)
+			  break;
 			default:
 			  break;
 		  }
@@ -233,7 +263,6 @@ class Game {
 
 		this.state.camera.position = LEVEL_DATA[index].cameraPerspective.position;
 		this.state.camera.direction = LEVEL_DATA[index].cameraPerspective.direction;
-	  	this.state.goalObject.model.position = vec3.fromValues(LEVEL_DATA[index].exitPos[0], 0,LEVEL_DATA[index].exitPos[1]);
 
 		this.state.currentLevel = index;
 
@@ -244,6 +273,8 @@ class Game {
     }
     this.gameMap = map
     this.level_state = new LevelState(this.gameMap)
+
+	this.state.goalObject.model.position = vec3.fromValues(this.level_state.exit_pos.x + 0.5, 0, this.level_state.exit_pos.y + 0.5);
 
     const pending = [];
     loadObjects(this.level_state, (p) => {
@@ -327,6 +358,15 @@ class Game {
 		  },
 			position: vec3.fromValues(16.5, 0, 3.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
 		}, null, null, false);
+
+    this.state.gateObject = await addMesh({name: `Gate`, type: "mesh", fileName: "Gate.obj",
+		  material: { diffuse: vec3.fromValues(1.0, 1.0, 1.0), diffuseTexture: {
+			  //name: "Universal_A_Alb.png",
+			},
+		  },
+			position: vec3.fromValues(16.5, 0, 3.5), scale: vec3.fromValues(1.0, 1.0, 1.0)
+		}, null, null, false);
+	this.state.showGate = false;
 
     // // this just prevents the context menu from popping up when you right click
     // document.addEventListener("contextmenu", (e) => {
