@@ -29,10 +29,11 @@ const LEVEL_DATA = [
 			},
 		},
 		{
+			envFile: "L3.obj",
 			envStoneFile: "L3_Stone.obj",
 		    mapFile: "L3_Map.txt",
 			cameraPerspective: {
-				position: [8, 5.5, 6.5],
+				position: [5.5, 5.5, 7.5],
 				direction: [0, -0.8414708971977234, -0.5403023362159729],
 				up: [0, 1, 0]
 			},
