@@ -150,6 +150,7 @@ async function main() {
   const goalShader  = await initShader(gl, "goal",  ['uProjectionMatrix',
 	  												 'uModelMatrix',
 	  												 'uViewMatrix',
+	  												 'uColor',
 	  												 'uFogColor',
 	  												 'uFogStart',
 	  												 'uFogEnd',], ['aPosition', 'aUV'])
@@ -274,7 +275,8 @@ function startRendering(gl, state) {
 
 	drawWater(gl, deltaTime, state);
 
-	drawGoal(gl, state);
+	drawGoal(gl, state, state.goalObject, vec3.fromValues(1.0, 0.78, 0.2));
+	if (state.showGate) { drawGoal(gl, state, state.gateObject, vec3.fromValues(0.0, 1.0, 0.0)); }
 
 	if (state.showFramebuffers) { drawScreenQuads(gl, deltaTime, state); }
     game.onUpdate(deltaTime); //constantly call our game loop
@@ -310,10 +312,9 @@ function drawWater(gl, deltaTime, state) {
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
-function drawGoal(gl, state) {
+function drawGoal(gl, state, object, color) {
 
 	gl.depthMask(false);
-	let object = state.goalObject;
 	let modelMatrix = mat4.create();
 	let negCentroid = vec3.fromValues(0.0, 0.0, 0.0);
 	vec3.negate(negCentroid, object.centroid);
@@ -349,6 +350,7 @@ function drawGoal(gl, state) {
 	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uViewMatrix'), false, state.cameraViewMatrix);
 	gl.uniformMatrix4fv(state.goalShader.uniformLocations.get('uModelMatrix'), false, object.modelMatrix);
 
+	gl.uniform3fv(state.goalShader.uniformLocations.get('uColor'), color); 
 	gl.uniform3fv(state.goalShader.uniformLocations.get('uFogColor'), state.fogColor); 
 	gl.uniform1f(state.goalShader.uniformLocations.get('uFogStart'), lerp(state.fogStart, 0.0, state.fogAmount));
 	gl.uniform1f(state.goalShader.uniformLocations.get('uFogEnd'), lerp(state.fogEnd, 0.0, state.fogAmount));
@@ -365,7 +367,7 @@ function drawScreenQuads(gl, deltaTime, state) {
 	let projection = mat4.create();
 	mat4.ortho(projection, 0, gl.canvas.width, 0, gl.canvas.height, 1, -0.5);
 	let pos = vec2.fromValues(0,0);
-	let size = vec2.fromValues(200,200);
+	let size = vec2.fromValues(400,400);
 
 	gl.activeTexture(gl.TEXTURE0);
 	gl.bindTexture(gl.TEXTURE_2D, state.shadowData.texture);
@@ -378,8 +380,8 @@ function drawScreenQuads(gl, deltaTime, state) {
 	
 	gl.bindTexture(gl.TEXTURE_2D, state.cameraDepthData.texture);
 	gl.uniform1i(state.quadShader.uniformLocations.get('uLinearizeDepth'), 1); 
-	gl.uniform2fv(state.quadShader.uniformLocations.get('uPos'), vec2.fromValues(200,0)); 
-	gl.uniform2fv(state.quadShader.uniformLocations.get('uSize'), vec2.fromValues(200,200)); 	
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uPos'), vec2.fromValues(400,0)); 
+	gl.uniform2fv(state.quadShader.uniformLocations.get('uSize'), vec2.fromValues(400,400)); 	
 	gl.uniformMatrix4fv(state.quadShader.uniformLocations.get('uProjection'), false, projection);
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
