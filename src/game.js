@@ -1,3 +1,4 @@
+const LEVEL_CONTROLS = false;
 const LEVEL_DATA = [
 		{
 			envFile: "L1.obj",
@@ -236,23 +237,23 @@ class Game {
 			  break;
 			case "1":
 			  e.preventDefault();
-			  this.startLevelTransition(0)
+			  if (LEVEL_CONTROLS) { this.startLevelTransition(0); }
 			  break;
 			case "2":
 			  e.preventDefault();
-			  this.startLevelTransition(1)
+			  if (LEVEL_CONTROLS) { this.startLevelTransition(1); }
 			  break;
 			case "3":
 			  e.preventDefault();
-			  this.startLevelTransition(2)
+			  if (LEVEL_CONTROLS) { this.startLevelTransition(2); }
 			  break;
 			case "4":
 			  e.preventDefault();
-			  this.startLevelTransition(3)
+			  if (LEVEL_CONTROLS) { this.startLevelTransition(3); }
 			  break;
 			case "5":
 			  e.preventDefault();
-			  this.startLevelTransition(4)
+			  if (LEVEL_CONTROLS) { this.startLevelTransition(4); }
 			  break;
 			default:
 			  break;
