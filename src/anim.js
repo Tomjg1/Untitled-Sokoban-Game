@@ -26,6 +26,7 @@ function moveTowards(current, target, maxDelta) {
 }
 
 const lerp = (a, b, t) => a * (1 - t) + b * t;
+const deg2Rad = (a) => a * (Math.PI / 180);
 
 function boxWaterDrop(a, b, t) {
 	tx = easeInOutQuad(t);
@@ -64,11 +65,13 @@ class Animator {
 		type: type,
 		startPos: vec3.fromValues(pos.x, 0, pos.z),
 		targetPos: vec3.fromValues(pos.x, 0, pos.z),
-		startRotY: 0,
-		targetRotY: 0,
+		startRotY: quat.create(),
+		targetRotY: quat.create(),
+		currentRotY: quat.create(),
 		animRotYTime: 0,
-		startRotZ: 0,
-		targetRotZ: 0,
+		startRotZ: quat.create(),
+		targetRotZ: quat.create(),
+		currentRotZ: quat.create(),
 		animRotZTime: 0,
 		rotMatY: mat4.create(),
 		rotMatZ: mat4.create(),
@@ -121,15 +124,15 @@ class Animator {
 			if (move.isDead)
 			{
 				if (obj.type == 'player') obj.targetPos[0] += 0.5;
-				obj.startRotZ = obj.targetRotZ;
-				obj.targetRotZ = 90;
+				quat.setAxisAngle(obj.targetRotZ, [0, 0, 1], deg2Rad(0));
+				quat.setAxisAngle(obj.targetRotZ, [0, 0, 1], deg2Rad(90));
 				obj.animRotZTime = move.instant ? 0.001 : 0.66;
 				obj.dead = true;
 			}
 		  else
 		  {
-			obj.startRotZ = obj.targetRotZ;
-			obj.targetRotZ = 0;
+			quat.setAxisAngle(obj.targetRotZ, [0, 0, 1], deg2Rad(0));
+			quat.setAxisAngle(obj.targetRotZ, [0, 0, 1], deg2Rad(0));
 			obj.animRotZTime = 0.001;
 			obj.dead = false;
 		  }
@@ -159,8 +162,8 @@ class Animator {
 				obj.animRotYTime = Math.max(obj.animRotYTime - deltaTime, 0);
 				const t = 1 - obj.animRotYTime / 0.25;
 
-				let rotY = this.lerpAngle(obj.startRotY, obj.targetRotY, easeInOutSine(t));
-				mat4.fromYRotation(obj.rotMatY, rotY * Math.PI / 180);
+				quat.slerp(obj.currentRotY, obj.startRotY, obj.targetRotY, easeInOutSine(t));
+				mat4.fromQuat(obj.rotMatY, obj.currentRotY);
 			}
 
 			if (obj.animRotZTime > 0) {
@@ -169,8 +172,8 @@ class Animator {
 				obj.animRotZTime = Math.max(obj.animRotZTime - deltaTime, 0);
 				const t = 1 - obj.animRotZTime / 0.66;
 
-				let rotZ = this.lerpAngle(obj.startRotZ, obj.targetRotZ, easeOutBounce(t));
-				mat4.fromZRotation(obj.rotMatZ, rotZ * Math.PI / 180);
+				quat.slerp(obj.currentRotZ, obj.startRotZ, obj.targetRotZ, easeOutBounce(t));
+				mat4.fromQuat(obj.rotMatZ, obj.currentRotZ);
 			}
 			mat4.multiply(obj.sceneRef.model.rotation, obj.rotMatY, obj.rotMatZ);
 		}
@@ -187,19 +190,6 @@ class Animator {
 		}
 
 	  this.finished = !animsInProgress;
-	}
-
-	wrap360(angle) { return ((angle % 360) + 360) % 360; }
-
-	shortestTurn(start, end) {
-	  let diff = this.wrap360(end - start); // 0 up to 360
-	  if (diff >= 180) diff -= 360;         // going the other way is shorter
-	  return diff;                          // -180 up to 180
-	}
-
-	lerpAngle(start, end, t) {
-	  const turn = this.shortestTurn(start, end);
-	  return this.wrap360(start + turn * t);
 	}
 
 	setGateState(open) {
@@ -220,17 +210,16 @@ class Animator {
 			let x = obj.canonicalPos.x;
 			let z = obj.canonicalPos.z;
 			
-			let newRotY = obj.targetRotY;
+			const prev = quat.clone(obj.targetRotY);
 			
-			if ((x == p.x) && (p.z > z)) { newRotY = 0; }
-			if ((x == p.x) && (p.z < z)) { newRotY = 180; }
-			if ((z == p.z) && (p.x > x)) { newRotY = 90; }
-			if ((z == p.z) && (p.x < x)) { newRotY = 270; }
+			if ((x == p.x) && (p.z > z)) { quat.setAxisAngle(obj.targetRotY, [0, 1, 0], deg2Rad(0));}
+			if ((x == p.x) && (p.z < z)) { quat.setAxisAngle(obj.targetRotY, [0, 1, 0], deg2Rad(180)); }
+			if ((z == p.z) && (p.x > x)) { quat.setAxisAngle(obj.targetRotY, [0, 1, 0], deg2Rad(90)); }
+			if ((z == p.z) && (p.x < x)) { quat.setAxisAngle(obj.targetRotY, [0, 1, 0], deg2Rad(270)); }
 
-			if (newRotY == obj.targetRotY) { continue; }
+			if (quat.exactEquals(prev, obj.targetRotY)) { continue; }
 
-			obj.startRotY = obj.targetRotY;
-			obj.targetRotY = newRotY;
+			quat.copy(obj.startRotY, prev);
 			obj.animRotYTime = 0.25;
 		}
 	}
