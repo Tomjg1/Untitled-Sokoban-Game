@@ -86,6 +86,7 @@ function makeGoblin() {
 class LevelState {
   map
   won = false
+  block_input = false
   history = []
   pieces = []
   board
@@ -450,6 +451,8 @@ function updateGateState(ls) {
 }
 
 function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
+
+  if (ls.block_input) { return; }
   // get player move
   const move = getMoveFunc();
   // if there's no new move, no need to do any work
@@ -474,6 +477,7 @@ function updateState(ls, getMoveFunc, animatorFunc, undoAnimatorFunc) {
       let sq = ls.board.getSquare(pc.x, pc.y)
       if (pc.character && sq.goal) {
         ls.won = true
+        ls.block_input = true
       }
     }
     if (ls.history[ls.history.length-1].length == 0) {
