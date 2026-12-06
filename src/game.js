@@ -31,7 +31,7 @@ const LEVEL_DATA = [
 		},
 		{
 			envFile: "L3.obj",
-			envStoneFile: "L3_Stone.obj",
+			envStoneFile: "L3_stone.obj",
 		    mapFile: "L3_Map.txt",
 			cameraPerspective: {
 				position: [5.5, 5.5, 7.5],
@@ -46,7 +46,7 @@ const LEVEL_DATA = [
 		},
 		{
 			envFile: "L4.obj",
-			envStoneFile: "L4_Stone.obj",
+			envStoneFile: "L4_stone.obj",
 		    mapFile: "L4_Map.txt",
 			cameraPerspective: {
 				position: [
